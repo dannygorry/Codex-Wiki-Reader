@@ -140,7 +140,11 @@ function GameHero({ loaded, pinned }: { loaded: LoadedGame; pinned: boolean }) {
         </View>
         <Pressable
           hitSlop={12}
-          onPress={() => void write((udb) => setPinned(udb, game.id, !pinned))}
+          onPress={(e) => {
+            // On web the card is a link: keep this tap from also opening the game.
+            e.preventDefault();
+            void write((udb) => setPinned(udb, game.id, !pinned));
+          }}
           accessibilityLabel={pinned ? `Unpin ${game.name}` : `Pin ${game.name}`}
         >
           <Ionicons name={pinned ? 'star' : 'star-outline'} size={22} color={colors.accent} />
