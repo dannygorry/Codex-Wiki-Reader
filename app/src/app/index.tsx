@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemCard } from '../components/ItemCard';
+import { PressableLink } from '../components/PressableLink';
 import { SearchButton } from '../components/SearchField';
 import { SectionHeader } from '../components/SectionHeader';
 import { LoadingView, MessageView } from '../components/StateView';
@@ -108,49 +109,44 @@ function GameHero({ loaded, pinned }: { loaded: LoadedGame; pinned: boolean }) {
   const data = info.status === 'ready' ? info.data : null;
 
   return (
-    <Link href={hubHref(game.id)} asChild>
-      <Pressable
-        style={({ pressed }) => [styles.hero, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button"
-      >
-        <View style={styles.heroArt}>
-          {game.imagesEnabled
-            ? data?.images
-                .slice(0, 3)
-                .map((uri, i) => (
-                  <Image
-                    key={uri}
-                    source={{ uri }}
-                    style={[styles.heroImage, { left: `${i * 30}%`, opacity: i === 0 ? 1 : 0.55 }]}
-                    contentFit="contain"
-                    cachePolicy="disk"
-                  />
-                ))
-            : null}
-          <LinearGradient
-            colors={['rgba(11,14,19,0)', 'rgba(11,14,19,0.95)']}
-            style={StyleSheet.absoluteFill}
-            start={{ x: 0, y: 0.2 }}
-            end={{ x: 0, y: 1 }}
-          />
+    <PressableLink href={hubHref(game.id)} style={styles.hero} pressedOpacity={0.85}>
+      <View style={styles.heroArt}>
+        {game.imagesEnabled
+          ? data?.images
+              .slice(0, 3)
+              .map((uri, i) => (
+                <Image
+                  key={uri}
+                  source={{ uri }}
+                  style={[styles.heroImage, { left: `${i * 30}%`, opacity: i === 0 ? 1 : 0.55 }]}
+                  contentFit="contain"
+                  cachePolicy="disk"
+                />
+              ))
+          : null}
+        <LinearGradient
+          colors={['rgba(11,14,19,0)', 'rgba(11,14,19,0.95)']}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0, y: 0.2 }}
+          end={{ x: 0, y: 1 }}
+        />
+      </View>
+      <View style={styles.heroText}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.heroName}>{game.name}</Text>
+          <Text style={styles.heroMeta}>
+            {data ? `${data.itemCount} items · ${data.categoryCount} categories` : ' '}
+          </Text>
         </View>
-        <View style={styles.heroText}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroName}>{game.name}</Text>
-            <Text style={styles.heroMeta}>
-              {data ? `${data.itemCount} items · ${data.categoryCount} categories` : ' '}
-            </Text>
-          </View>
-          <Pressable
-            hitSlop={12}
-            onPress={() => void write((udb) => setPinned(udb, game.id, !pinned))}
-            accessibilityLabel={pinned ? `Unpin ${game.name}` : `Pin ${game.name}`}
-          >
-            <Ionicons name={pinned ? 'star' : 'star-outline'} size={22} color={colors.accent} />
-          </Pressable>
-        </View>
-      </Pressable>
-    </Link>
+        <Pressable
+          hitSlop={12}
+          onPress={() => void write((udb) => setPinned(udb, game.id, !pinned))}
+          accessibilityLabel={pinned ? `Unpin ${game.name}` : `Pin ${game.name}`}
+        >
+          <Ionicons name={pinned ? 'star' : 'star-outline'} size={22} color={colors.accent} />
+        </Pressable>
+      </View>
+    </PressableLink>
   );
 }
 

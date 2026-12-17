@@ -1,7 +1,8 @@
 import { CATEGORY_GROUPS } from '@codex/shared';
 import { Image } from 'expo-image';
-import { Link, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressableLink } from '../../../components/PressableLink';
 import { LoadingView, MessageView } from '../../../components/StateView';
 import { useGame } from '../../../data/BundleProvider';
 import { getCategories } from '../../../data/repo';
@@ -33,28 +34,25 @@ export default function AllSections() {
           <Text style={styles.groupLabel}>{g.label}</Text>
           <View style={styles.card}>
             {g.categories.map((c, i) => (
-              <Link key={c.id} href={categoryHref(gameId, c.id)} asChild>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.row,
-                    i > 0 && styles.rowBorder,
-                    pressed && { opacity: 0.6 },
-                  ]}
-                >
-                  <View style={styles.thumb}>
-                    {loaded.game.imagesEnabled && c.coverImageUrl ? (
-                      <Image
-                        source={{ uri: c.coverImageUrl }}
-                        style={styles.thumbImage}
-                        contentFit="contain"
-                        cachePolicy="disk"
-                      />
-                    ) : null}
-                  </View>
-                  <Text style={styles.name}>{c.name}</Text>
-                  <Text style={styles.count}>{c.itemCount}</Text>
-                </Pressable>
-              </Link>
+              <PressableLink
+                key={c.id}
+                href={categoryHref(gameId, c.id)}
+                style={[styles.row, i > 0 && styles.rowBorder]}
+                pressedOpacity={0.6}
+              >
+                <View style={styles.thumb}>
+                  {loaded.game.imagesEnabled && c.coverImageUrl ? (
+                    <Image
+                      source={{ uri: c.coverImageUrl }}
+                      style={styles.thumbImage}
+                      contentFit="contain"
+                      cachePolicy="disk"
+                    />
+                  ) : null}
+                </View>
+                <Text style={styles.name}>{c.name}</Text>
+                <Text style={styles.count}>{c.itemCount}</Text>
+              </PressableLink>
             ))}
           </View>
         </View>

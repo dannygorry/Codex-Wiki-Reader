@@ -1,9 +1,9 @@
 import type { Item } from '@codex/shared';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { itemHref } from '../navigation';
 import { colors, fonts, radius, space } from '../theme';
+import { PressableLink } from './PressableLink';
 
 /** A card for horizontal rows such as "Popular pages" and "Continue reading". */
 export function ItemCard({
@@ -18,29 +18,24 @@ export function ItemCard({
   imagesEnabled?: boolean;
 }) {
   return (
-    <Link href={itemHref(gameId, item.id)} asChild>
-      <Pressable
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-        accessibilityRole="button"
-      >
-        <View style={styles.imageWrap}>
-          {imagesEnabled && item.imageUrl ? (
-            <Image
-              source={{ uri: item.imageUrl }}
-              style={styles.image}
-              contentFit="contain"
-              cachePolicy="disk"
-            />
-          ) : null}
-        </View>
-        <Text style={styles.name} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={styles.caption} numberOfLines={1}>
-          {caption ?? item.type}
-        </Text>
-      </Pressable>
-    </Link>
+    <PressableLink href={itemHref(gameId, item.id)} style={styles.card}>
+      <View style={styles.imageWrap}>
+        {imagesEnabled && item.imageUrl ? (
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={styles.image}
+            contentFit="contain"
+            cachePolicy="disk"
+          />
+        ) : null}
+      </View>
+      <Text style={styles.name} numberOfLines={1}>
+        {item.name}
+      </Text>
+      <Text style={styles.caption} numberOfLines={1}>
+        {caption ?? item.type}
+      </Text>
+    </PressableLink>
   );
 }
 
@@ -53,7 +48,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  pressed: { opacity: 0.7 },
   imageWrap: {
     height: 104,
     borderRadius: radius.md,

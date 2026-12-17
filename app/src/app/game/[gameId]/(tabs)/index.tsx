@@ -1,11 +1,12 @@
 import { CATEGORY_GROUPS } from '@codex/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTabGameId } from '../../../../data/GameIdContext';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemCard } from '../../../../components/ItemCard';
+import { PressableLink } from '../../../../components/PressableLink';
 import { SearchButton } from '../../../../components/SearchField';
 import { SectionHeader } from '../../../../components/SectionHeader';
 import { LoadingView, MessageView } from '../../../../components/StateView';
@@ -151,29 +152,28 @@ function CategoryTile({
   imagesEnabled: boolean;
 }) {
   return (
-    <Link href={categoryHref(gameId, category.id)} asChild>
-      <Pressable
-        style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}
-        accessibilityRole="button"
-      >
-        {imagesEnabled && category.coverImageUrl ? (
-          <Image
-            source={{ uri: category.coverImageUrl }}
-            style={styles.tileImage}
-            contentFit="contain"
-            cachePolicy="disk"
-          />
-        ) : null}
-        <LinearGradient
-          colors={['rgba(19,24,33,0)', 'rgba(19,24,33,0.96)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 0.75 }}
-          style={StyleSheet.absoluteFill}
+    <PressableLink
+      href={categoryHref(gameId, category.id)}
+      style={styles.tile}
+      pressedOpacity={0.8}
+    >
+      {imagesEnabled && category.coverImageUrl ? (
+        <Image
+          source={{ uri: category.coverImageUrl }}
+          style={styles.tileImage}
+          contentFit="contain"
+          cachePolicy="disk"
         />
-        <Text style={styles.tileName}>{category.name}</Text>
-        <Text style={styles.tileCount}>{category.itemCount} items</Text>
-      </Pressable>
-    </Link>
+      ) : null}
+      <LinearGradient
+        colors={['rgba(19,24,33,0)', 'rgba(19,24,33,0.96)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 0.75 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Text style={styles.tileName}>{category.name}</Text>
+      <Text style={styles.tileCount}>{category.itemCount} items</Text>
+    </PressableLink>
   );
 }
 
