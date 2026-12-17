@@ -1,0 +1,189 @@
+import type { Article, ArticleTab, Category, Game, Item, Section } from '@codex/shared';
+import { wikiPageUrl } from '@codex/shared';
+import type { GameAdapter, LoadItemsOptions } from './adapters/types';
+import { cleanArticleHtml, splitOffSections } from './html/clean';
+import type { WikiClient } from './wiki/client';
+
+export interface SearchDoc {
+  itemId: string;
+  articleId: string | null;
+  title: string;
+  body: string;
+}
+
+export interface SyncReport {
+  itemCount: number;
+  articleCount: number;
+  unmatched: { itemId: string; name: string; triedTitle: string | null }[];
+  unmatchedRatio: number;
+  networkRequests: number;
+}
+
+export interface SyncResult {
+  game: Game;
+  categories: Category[];
+  items: Item[];
+  articles: Article[];
+  searchDocs: SearchDoc[];
+  /** Highest wiki revision in the result: where change fetching will start. */
+  maxRevisionId: number;
+  report: SyncReport;
+}
+
+export interface RunSyncOptions extends LoadItemsOptions {
+  log?: (msg: string) => void;
+}
+
+interface PageContent {
+  title: string;
+  revisionId: number;
+  sections: Section[];
+  text: string;
+  headerImageUrl: string | null;
+}
+
+export async function runSync(
+  adapter: GameAdapter,
+  wiki: WikiClient,
+  opts: RunSyncOptions = {},
+): Promise<SyncResult> {
+  const log = opts.log ?? (() => {});
+  const { game } = adapter;
+  const cleanOpts = { ...adapter.clean, baseUrl: game.wikiBaseUrl };
+
+  const sources = await adapter.loadItems({ only: opts.only });
+  log(`Loaded ${sources.length} items from ${adapter.itemSource}`);
+
+  // 1. Match items to wiki pages, following redirects.
+  const wanted = sources.map((s) => adapter.titleOverrides[s.item.name] ?? s.wikiTitle);
+  const lookup = await wiki.resolveTitles(wanted.filter((t): t is string => !!t));
+  const canonicalFor = (i: number) => {
+    const t = wanted[i];
+    return t ? (lookup.get(t) ?? null) : null;
+  };
+  const articleTitles = [
+    ...new Set(sources.map((_, i) => canonicalFor(i)).filter((t): t is string => !!t)),
+  ].sort();
+  log(`Matched ${articleTitles.length} wiki articles`);
+
+  // 2. Find which tab sub-pages exist, in batches.
+  const subTabs = adapter.tabs.filter((t) => t.subpage);
+  const candidates = articleTitles.flatMap((title) => subTabs.map((t) => `${title}/${t.subpage}`));
+  const subLookup = candidates.length
+    ? await wiki.resolveTitles(candidates)
+    : new Map<string, string | null>();
+  // Only accept a sub-page that exists under its own name, not a redirect elsewhere.
+  const subExists = (title: string) => subLookup.get(title) === title;
+
+  const fetchPage = async (title: string, withHeader: boolean): Promise<PageContent | null> => {
+    const page = await wiki.parse(title);
+    if (!page) return null;
+    const cleaned = cleanArticleHtml(page.html, {
+      ...cleanOpts,
+      headerImageSelector: withHeader ? cleanOpts.headerImageSelector : undefined,
+    });
+    return { title: page.title, revisionId: page.revisionId, ...cleaned };
+  };
+
+  // 3. Fetch and clean each article and its sub-pages.
+  const articles: Article[] = [];
+  const articleText = new Map<string, string>();
+  let maxRevisionId = 0;
+  for (const [n, title] of articleTitles.entries()) {
+    log(`[${n + 1}/${articleTitles.length}] ${title}`);
+    const main = await fetchPage(title, true);
+    if (!main) continue;
+    const inline = adapter.tabs.map((t) => t.inlineHeading).filter((h): h is string => !!h);
+    const { kept, moved } = splitOffSections(main.sections, inline);
+
+    const tabs: ArticleTab[] = [];
+    const texts: string[] = [main.text];
+    for (const spec of adapter.tabs) {
+      let source: { title: string; revisionId: number; sections: Section[] } | null = null;
+      if (!spec.subpage) {
+        source = { title: main.title, revisionId: main.revisionId, sections: kept };
+      } else if (subExists(`${title}/${spec.subpage}`)) {
+        const sub = await fetchPage(`${title}/${spec.subpage}`, false);
+        if (sub) {
+          source = sub;
+          texts.push(sub.text);
+          maxRevisionId = Math.max(maxRevisionId, sub.revisionId);
+        }
+      }
+      if (!source && spec.inlineHeading && moved.has(spec.inlineHeading)) {
+        source = {
+          title: main.title,
+          revisionId: main.revisionId,
+          sections: moved.get(spec.inlineHeading)!,
+        };
+      }
+      if (!source || source.sections.length === 0) continue;
+      tabs.push({
+        id: spec.id,
+        label: spec.label,
+        sortOrder: tabs.length,
+        sourceTitle: source.title,
+        sourceUrl: wikiPageUrl(game.wikiBaseUrl, source.title),
+        revisionId: source.revisionId,
+        sections: source.sections,
+      });
+    }
+    maxRevisionId = Math.max(maxRevisionId, main.revisionId);
+    articles.push({
+      id: title,
+      gameId: game.id,
+      title: main.title,
+      sourceUrl: wikiPageUrl(game.wikiBaseUrl, main.title),
+      headerImageUrl: main.headerImageUrl,
+      tabs,
+    });
+    articleText.set(title, texts.join(' '));
+  }
+
+  // 4. Link items to articles and build search documents.
+  const articleById = new Map(articles.map((a) => [a.id, a]));
+  const items: Item[] = [];
+  const unmatched: SyncReport['unmatched'] = [];
+  const searchDocs: SearchDoc[] = [];
+  sources.forEach((s, i) => {
+    const canonical = canonicalFor(i);
+    const article = canonical ? articleById.get(canonical) : undefined;
+    if (!article)
+      unmatched.push({ itemId: s.item.id, name: s.item.name, triedTitle: wanted[i] ?? null });
+    const item: Item = {
+      ...s.item,
+      articleId: article?.id ?? null,
+      imageUrl: s.item.imageUrl ?? article?.headerImageUrl ?? null,
+    };
+    items.push(item);
+    searchDocs.push({
+      itemId: item.id,
+      articleId: item.articleId,
+      title: item.name,
+      body: article
+        ? (articleText.get(article.id) ?? '')
+        : item.quickFacts.map((f) => `${f.label} ${f.value}`).join(' '),
+    });
+  });
+
+  const report: SyncReport = {
+    itemCount: items.length,
+    articleCount: articles.length,
+    unmatched,
+    unmatchedRatio: items.length ? unmatched.length / items.length : 0,
+    networkRequests: wiki.networkRequests,
+  };
+  log(
+    `Done: ${items.length} items, ${articles.length} articles, ${unmatched.length} without an article`,
+  );
+
+  return {
+    game,
+    categories: adapter.categories,
+    items,
+    articles,
+    searchDocs,
+    maxRevisionId,
+    report,
+  };
+}

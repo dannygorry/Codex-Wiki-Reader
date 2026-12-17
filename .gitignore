@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# sync output: full bundles are built locally, only the sample is committed
+bundles/
+sync/.cache/
+sync/reports/
+
+# expo
+app/.expo/
+app/dist/
+app/android/
+app/ios/
+app/assets/bundles/*.db
+!app/assets/bundles/*.sample.db
+*.log

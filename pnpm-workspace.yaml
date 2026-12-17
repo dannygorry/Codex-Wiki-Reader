@@ -1,0 +1,8 @@
+packages:
+  - app
+  - shared
+  - sync
+
+onlyBuiltDependencies:
+  - better-sqlite3
+  - esbuild
