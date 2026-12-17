@@ -100,6 +100,8 @@ describe('Warframe sync from fixtures', () => {
       );
       expect(meta.schema_version).toBe(String(BUNDLE_SCHEMA_VERSION));
       expect(meta.content_version).toBe('test-1');
+      expect(JSON.parse(meta.featured_item_ids!)).toEqual(result.featuredItemIds);
+      expect(result.featuredItemIds[0]).toBe('/Lotus/Powersuits/Excalibur/Excalibur');
       expect(Number(meta.max_revision_id)).toBeGreaterThan(0);
       expect(db.prepare('SELECT COUNT(*) AS n FROM items').get()).toEqual({
         n: result.items.length,

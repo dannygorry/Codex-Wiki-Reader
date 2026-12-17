@@ -14,6 +14,8 @@ export const META_KEYS = {
   /** Highest wiki revision ID in the bundle: the starting point for change fetching. */
   maxRevisionId: 'max_revision_id',
   itemSource: 'item_source',
+  /** JSON array of item IDs to feature as "Popular pages", in order. */
+  featuredItemIds: 'featured_item_ids',
 } as const;
 
 export const BUNDLE_SCHEMA_SQL = `

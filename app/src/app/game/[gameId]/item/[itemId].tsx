@@ -1,9 +1,10 @@
 import { creditLine, type Article, type Game, type Item } from '@codex/shared';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../../../components/Chips';
 import { FoldingSection } from '../../../../components/FoldingSection';
 import { HtmlView } from '../../../../components/HtmlView';
@@ -12,6 +13,9 @@ import { RankBadge } from '../../../../components/RankBadge';
 import { LoadingView, MessageView } from '../../../../components/StateView';
 import { TextSizeControl, useTextSize } from '../../../../components/TextSize';
 import { useGame } from '../../../../data/BundleProvider';
+import { useSavedToggle } from '../../../../data/hooks';
+import { useUserData } from '../../../../data/UserDataProvider';
+import { recordRead } from '../../../../data/userRepo';
 import type { Db } from '../../../../data/db';
 import { findItemIdForArticle, getArticle, getItem } from '../../../../data/repo';
 import { useQuery } from '../../../../data/useQuery';
@@ -63,6 +67,14 @@ function ArticleBody({
   useEffect(() => setTabId(article?.tabs[0]?.id ?? ''), [article]);
   const tab = article?.tabs.find((t) => t.id === tabId) ?? article?.tabs[0];
   const headerImage = game.imagesEnabled ? (article?.headerImageUrl ?? item.imageUrl) : null;
+  const ref = useMemo(() => ({ gameId: game.id, itemId: item.id }), [game.id, item.id]);
+  const { saved, toggle } = useSavedToggle(ref);
+  const { db: userDb, write } = useUserData();
+
+  // Opening a page adds it to "Continue reading".
+  useEffect(() => {
+    if (userDb) void write((udb) => recordRead(udb, ref));
+  }, [userDb, write, ref]);
 
   // Links to pages in the bundle open in the app; everything else opens in the browser.
   const onLinkPress = useCallback(
@@ -77,7 +89,29 @@ function ArticleBody({
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: '', headerRight: () => <TextSizeControl /> }} />
+      <Stack.Screen
+        options={{
+          title: '',
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <TextSizeControl />
+              <Pressable
+                onPress={toggle}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+                style={styles.saveButton}
+              >
+                <Ionicons
+                  name={saved ? 'bookmark' : 'bookmark-outline'}
+                  size={20}
+                  color={colors.accent}
+                />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
 
       {headerImage ? (
         <View style={styles.hero}>
@@ -169,6 +203,8 @@ function ArticleBody({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  saveButton: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
   hero: {
     height: 220,

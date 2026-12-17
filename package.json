@@ -12,7 +12,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "sync": "pnpm --filter @codex/sync sync",
-    "sample-bundle": "pnpm --filter @codex/sync sample-bundle"
+    "sample-bundle": "pnpm --filter @codex/sync sample-bundle",
+    "fetch-bundle": "node app/scripts/fetch-bundle.mjs",
+    "app": "pnpm --filter @codex/app start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

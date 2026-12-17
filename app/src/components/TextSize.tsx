@@ -1,6 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useUserData } from '../data/UserDataProvider';
+import { getSetting, setSetting } from '../data/userRepo';
 import { colors, fonts, radius, space, TEXT_SCALES } from '../theme';
+
+const SETTING_KEY = 'text_size_step';
 
 interface TextSizeState {
   scale: number;
@@ -10,9 +14,27 @@ interface TextSizeState {
 
 const TextSizeContext = createContext<TextSizeState>({ scale: 1, step: 1, setStep: () => {} });
 
-/** Keeps the chosen article text size while the app is open. */
+/** Keeps the chosen article text size, remembered between launches. */
 export function TextSizeProvider({ children }: { children: ReactNode }) {
-  const [step, setStep] = useState(1);
+  const { db } = useUserData();
+  const [step, setStepState] = useState(1);
+
+  useEffect(() => {
+    if (!db) return;
+    getSetting(db, SETTING_KEY).then((v) => {
+      const n = Number(v);
+      if (v !== null && Number.isInteger(n) && n >= 0 && n < TEXT_SCALES.length) setStepState(n);
+    });
+  }, [db]);
+
+  const setStep = useCallback(
+    (next: number) => {
+      setStepState(next);
+      if (db) void setSetting(db, SETTING_KEY, String(next));
+    },
+    [db],
+  );
+
   const scale = TEXT_SCALES[step] ?? 1;
   return (
     <TextSizeContext.Provider value={{ scale, step, setStep }}>{children}</TextSizeContext.Provider>

@@ -17,6 +17,8 @@ import type { Db } from './db';
 
 export interface CategorySummary extends Category {
   itemCount: number;
+  /** An item image to show on the category tile. */
+  coverImageUrl: string | null;
 }
 
 export interface BundleInfo {
@@ -66,7 +68,17 @@ export async function getGame(db: Db): Promise<Game> {
   };
 }
 
-const toCategory = (r: CategoryRow & { item_count: number }): CategorySummary => ({
+type CategorySummaryRow = CategoryRow & { item_count: number; cover_image_url: string | null };
+
+const CATEGORY_SUMMARY_SQL = `
+  SELECT c.*,
+    (SELECT COUNT(*) FROM items i WHERE i.category_id = c.id) AS item_count,
+    (SELECT image_url FROM items i
+      WHERE i.category_id = c.id AND i.image_url IS NOT NULL
+      ORDER BY i.mastery_req DESC, i.name LIMIT 1) AS cover_image_url
+  FROM categories c`;
+
+const toCategory = (r: CategorySummaryRow): CategorySummary => ({
   id: r.id,
   gameId: r.game_id,
   name: r.name,
@@ -74,23 +86,21 @@ const toCategory = (r: CategoryRow & { item_count: number }): CategorySummary =>
   sortOrder: r.sort_order,
   masterable: r.masterable === 1,
   itemCount: r.item_count,
+  coverImageUrl: r.cover_image_url,
 });
 
 export async function getCategories(db: Db): Promise<CategorySummary[]> {
-  const rows = await db.getAllAsync<CategoryRow & { item_count: number }>(
-    `SELECT c.*, (SELECT COUNT(*) FROM items i WHERE i.category_id = c.id) AS item_count
-     FROM categories c ORDER BY c.sort_order`,
+  const rows = await db.getAllAsync<CategorySummaryRow>(
+    `${CATEGORY_SUMMARY_SQL} ORDER BY c.sort_order`,
     [],
   );
   return rows.map(toCategory);
 }
 
 export async function getCategory(db: Db, id: string): Promise<CategorySummary | null> {
-  const row = await db.getFirstAsync<CategoryRow & { item_count: number }>(
-    `SELECT c.*, (SELECT COUNT(*) FROM items i WHERE i.category_id = c.id) AS item_count
-     FROM categories c WHERE c.id = ?`,
-    [id],
-  );
+  const row = await db.getFirstAsync<CategorySummaryRow>(`${CATEGORY_SUMMARY_SQL} WHERE c.id = ?`, [
+    id,
+  ]);
   return row ? toCategory(row) : null;
 }
 
@@ -159,4 +169,95 @@ export async function findItemIdForArticle(db: Db, articleId: string): Promise<s
     [articleId],
   );
   return row?.id ?? null;
+}
+
+/** Items in the given order, skipping IDs not in the bundle. */
+export async function getItemsByIds(db: Db, ids: string[]): Promise<Item[]> {
+  if (!ids.length) return [];
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT * FROM items WHERE id IN (${ids.map(() => '?').join(',')})`,
+    ids,
+  );
+  const byId = new Map(rows.map((r) => [r.id, toItem(r)]));
+  return ids.map((id) => byId.get(id)).filter((i): i is Item => !!i);
+}
+
+/**
+ * The hub's "Popular pages": the adapter's featured list, topped up with
+ * high mastery-rank items that have an article if the list is short.
+ */
+export async function getFeaturedItems(db: Db, limit = 10): Promise<Item[]> {
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [
+    META_KEYS.featuredItemIds,
+  ]);
+  const ids = row ? (JSON.parse(row.value) as string[]) : [];
+  const featured = (await getItemsByIds(db, ids)).slice(0, limit);
+  if (featured.length >= limit) return featured;
+  const extra = await db.getAllAsync<ItemRow>(
+    `SELECT * FROM items WHERE article_id IS NOT NULL AND image_url IS NOT NULL
+     ORDER BY mastery_req DESC, name LIMIT ?`,
+    [limit * 2],
+  );
+  const seen = new Set(featured.map((i) => i.id));
+  for (const r of extra) {
+    if (featured.length >= limit) break;
+    if (!seen.has(r.id)) featured.push(toItem(r));
+  }
+  return featured;
+}
+
+/** Marks the start and end of a highlighted match in search snippets. */
+export const HIGHLIGHT_START = '\u0002';
+export const HIGHLIGHT_END = '\u0003';
+
+export interface SearchHit {
+  item: Item;
+  categoryName: string;
+  /** Text around the match, with matches wrapped in HIGHLIGHT_START/END. Empty when only the name matched. */
+  snippet: string;
+}
+
+/**
+ * Turns what the user typed into an FTS5 query: every word must appear, and
+ * the last word may be a prefix ("exca" finds Excalibur). Returns null for
+ * input with no searchable words.
+ */
+export function toMatchQuery(input: string): string | null {
+  const words = input.toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  if (!words?.length) return null;
+  return words.map((w) => `"${w}"*`).join(' ');
+}
+
+export async function searchItems(
+  db: Db,
+  input: string,
+  opts: { categoryId?: string | null; limit?: number } = {},
+): Promise<SearchHit[]> {
+  const match = toMatchQuery(input);
+  if (!match) return [];
+  const params: (string | number)[] = [HIGHLIGHT_START, HIGHLIGHT_END, match];
+  let where = 'search MATCH ?';
+  if (opts.categoryId) {
+    where += ' AND i.category_id = ?';
+    params.push(opts.categoryId);
+  }
+  const name = input.trim().toLowerCase();
+  params.push(name, `${name}%`, opts.limit ?? 50);
+  const rows = await db.getAllAsync<ItemRow & { category_name: string; snippet: string }>(
+    `SELECT i.*, c.name AS category_name, snippet(search, 3, ?, ?, '…', 16) AS snippet
+     FROM search
+     JOIN items i ON i.id = search.item_id
+     JOIN categories c ON c.id = i.category_id
+     WHERE ${where}
+     ORDER BY
+       CASE WHEN lower(i.name) = ? THEN 0 WHEN lower(i.name) LIKE ? THEN 1 ELSE 2 END,
+       bm25(search, 0, 0, 10.0, 1.0)
+     LIMIT ?`,
+    params,
+  );
+  return rows.map((r) => ({
+    item: toItem(r),
+    categoryName: r.category_name,
+    snippet: r.snippet ?? '',
+  }));
 }

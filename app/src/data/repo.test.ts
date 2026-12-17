@@ -1,12 +1,17 @@
 import { openSampleDb } from '../test/sampleDb';
 import {
+  HIGHLIGHT_START,
   assertCompatible,
   findItemIdForArticle,
   getArticle,
   getCategories,
+  getFeaturedItems,
   getGame,
   getItem,
   getItems,
+  getItemsByIds,
+  searchItems,
+  toMatchQuery,
 } from './repo';
 
 const db = openSampleDb();
@@ -56,5 +61,55 @@ describe('repo on the sample bundle', () => {
   it('finds the item for a linked article', async () => {
     expect(await findItemIdForArticle(db, 'Mag')).toBe('/Lotus/Powersuits/Mag/Mag');
     expect(await findItemIdForArticle(db, 'Not In Bundle')).toBeNull();
+  });
+});
+
+describe('featured and covers', () => {
+  it('lists featured items in the adapter order', async () => {
+    const items = await getFeaturedItems(db, 3);
+    expect(items.map((i) => i.name)).toEqual(['Excalibur', 'Mag', 'Kuva Bramma']);
+  });
+
+  it('tops the featured list up when it is short', async () => {
+    expect((await getFeaturedItems(db, 9)).length).toBe(9);
+  });
+
+  it('gives categories a cover image', async () => {
+    const cats = await getCategories(db);
+    expect(cats.find((c) => c.id === 'warframes')!.coverImageUrl).toMatch(/^https:\/\//);
+  });
+
+  it('returns items by ID in the requested order', async () => {
+    const items = await getItemsByIds(db, [
+      '/Lotus/Powersuits/Mag/Mag',
+      'missing',
+      '/Lotus/Powersuits/Excalibur/Excalibur',
+    ]);
+    expect(items.map((i) => i.name)).toEqual(['Mag', 'Excalibur']);
+  });
+});
+
+describe('search', () => {
+  it('builds prefix queries from user input', () => {
+    expect(toMatchQuery('Slash Dash')).toBe('"slash"* "dash"*');
+    expect(toMatchQuery('  "*" ')).toBeNull();
+  });
+
+  it('ranks a name match first', async () => {
+    const hits = await searchItems(db, 'mag');
+    expect(hits[0]!.item.name).toBe('Mag');
+    expect(hits[0]!.categoryName).toBe('Warframes');
+  });
+
+  it('finds items by article text with a highlighted snippet', async () => {
+    const hits = await searchItems(db, 'slash dash');
+    expect(hits.map((h) => h.item.name)).toContain('Excalibur');
+    expect(hits.find((h) => h.item.name === 'Excalibur')!.snippet).toContain(HIGHLIGHT_START);
+  });
+
+  it('matches word prefixes and filters by category', async () => {
+    expect((await searchItems(db, 'exca')).map((h) => h.item.name)).toContain('Excalibur');
+    const melee = await searchItems(db, 'braton', { categoryId: 'melee' });
+    expect(melee.every((h) => h.item.categoryId === 'melee')).toBe(true);
   });
 });

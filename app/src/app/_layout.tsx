@@ -13,7 +13,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { TextSizeProvider } from '../components/TextSize';
 import { BundleProvider } from '../data/BundleProvider';
-import { colors, fonts } from '../theme';
+import { UserDataProvider } from '../data/UserDataProvider';
+import { stackScreenOptions } from '../theme/navigation';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -36,18 +37,16 @@ export default function RootLayout() {
 
   return (
     <BundleProvider>
-      <TextSizeProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerTitleStyle: { fontFamily: fonts.heading },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
-      </TextSizeProvider>
+      <UserDataProvider>
+        <TextSizeProvider>
+          <StatusBar style="light" />
+          <Stack screenOptions={stackScreenOptions}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="search" options={{ title: 'Search' }} />
+            <Stack.Screen name="game/[gameId]" options={{ headerShown: false }} />
+          </Stack>
+        </TextSizeProvider>
+      </UserDataProvider>
     </BundleProvider>
   );
 }

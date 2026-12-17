@@ -4,9 +4,10 @@
  * Builds bundles/<game>/<version>.db and copies it to app/assets/bundles/<game>.db
  * so the app picks it up on its next build.
  */
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import { adapters } from './adapters';
 import { contentVersionFor, writeBundle } from './bundle/write';
 import { APP_BUNDLES_DIR, BUNDLES_DIR, CACHE_DIR, USER_AGENT } from './config';
@@ -49,7 +50,9 @@ async function main() {
   const file = join(dir, `${version}.db`);
   writeBundle(file, result, { contentVersion: version, itemSource: adapter.itemSource, builtAt });
   writeFileSync(join(dir, `${version}.report.json`), JSON.stringify(result.report, null, 2));
-  console.log(`Wrote ${file}`);
+  // A compressed copy under a fixed name, for publishing (see "pnpm fetch-bundle").
+  writeFileSync(join(dir, 'latest.db.gz'), gzipSync(readFileSync(file), { level: 9 }));
+  console.log(`Wrote ${file} and latest.db.gz`);
 
   if (result.report.unmatched.length) {
     console.log(`Items without an article (${result.report.unmatched.length}):`);

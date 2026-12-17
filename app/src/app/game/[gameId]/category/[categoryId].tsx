@@ -1,16 +1,13 @@
-import type { Item } from '@codex/shared';
-import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../../../components/Chips';
-import { RankBadge } from '../../../../components/RankBadge';
+import { ItemRow, RowSeparator } from '../../../../components/ItemRow';
 import { LoadingView, MessageView } from '../../../../components/StateView';
 import { useGame } from '../../../../data/BundleProvider';
 import { getCategory, getItems } from '../../../../data/repo';
 import { useQuery } from '../../../../data/useQuery';
-import { itemHref } from '../../../../navigation';
-import { colors, fonts, radius, space } from '../../../../theme';
+import { colors, fonts, space } from '../../../../theme';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -54,48 +51,10 @@ export default function CategoryList() {
         renderItem={({ item }) => (
           <ItemRow gameId={gameId} item={item} imagesEnabled={imagesEnabled} />
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={RowSeparator}
         initialNumToRender={16}
       />
     </View>
-  );
-}
-
-function ItemRow({
-  gameId,
-  item,
-  imagesEnabled,
-}: {
-  gameId: string;
-  item: Item;
-  imagesEnabled: boolean;
-}) {
-  return (
-    <Link href={itemHref(gameId, item.id)} asChild>
-      <Pressable style={styles.row} accessibilityRole="button">
-        <View style={styles.thumb}>
-          {imagesEnabled && item.imageUrl ? (
-            <Image
-              source={{ uri: item.imageUrl }}
-              style={styles.thumbImage}
-              contentFit="contain"
-              cachePolicy="disk"
-            />
-          ) : null}
-        </View>
-        <View style={styles.rowText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {item.type}
-            {item.masteryReq !== null ? ` · MR ${item.masteryReq}` : ''}
-            {item.articleId ? '' : ' · no wiki article'}
-          </Text>
-        </View>
-        <RankBadge maxRank={item.maxRank} />
-      </Pressable>
-    </Link>
   );
 }
 
@@ -104,19 +63,4 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl },
   header: { paddingBottom: space.md },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, gap: space.md },
-  thumb: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  thumbImage: { width: 48, height: 48 },
-  rowText: { flex: 1 },
-  name: { fontFamily: fonts.heading, fontSize: 16, color: colors.text },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 64 },
 });

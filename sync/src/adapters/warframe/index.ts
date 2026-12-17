@@ -95,6 +95,27 @@ export const warframeAdapter: GameAdapter = {
     minImageWidth: 40,
   },
 
-  titleOverrides: {},
+  titleOverrides: {
+    // WFCD links "Corvas Prime (Atmosphere)", which does not exist.
+    'Corvas Prime': 'Corvas Prime',
+  },
+  featuredItems: [
+    'Excalibur',
+    'Mag',
+    'Kuva Bramma',
+    'Excalibur Prime',
+    'Braton Prime',
+    'Volt',
+    'Rhino',
+    'Saryn',
+    'Mesa',
+    'Wisp',
+    'Revenant',
+    'Acceltra',
+    'Ignis Wraith',
+    'Nikana Prime',
+    'Torid',
+    'Lato',
+  ],
   maxUnmatchedRatio: 0.05,
 };

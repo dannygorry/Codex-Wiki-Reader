@@ -25,6 +25,8 @@ export interface SyncResult {
   items: Item[];
   articles: Article[];
   searchDocs: SearchDoc[];
+  /** Items to feature on the hub, in the adapter's order. */
+  featuredItemIds: string[];
   /** Highest wiki revision in the result: where change fetching will start. */
   maxRevisionId: number;
   report: SyncReport;
@@ -177,12 +179,18 @@ export async function runSync(
     `Done: ${items.length} items, ${articles.length} articles, ${unmatched.length} without an article`,
   );
 
+  const byName = new Map(items.map((i) => [i.name, i.id]));
+  const featuredItemIds = adapter.featuredItems
+    .map((name) => byName.get(name))
+    .filter((id): id is string => !!id);
+
   return {
     game,
     categories: adapter.categories,
     items,
     articles,
     searchDocs,
+    featuredItemIds,
     maxRevisionId,
     report,
   };

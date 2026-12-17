@@ -98,18 +98,43 @@ pnpm typecheck
 ### Run the app (Android)
 
 ```bash
-pnpm --filter @codex/app android
+pnpm app
 ```
 
-This starts Expo and opens the app on a connected Android device or emulator (Expo Go works). With
-no full bundle built yet, the app uses the committed **sample bundle** (9 items: Excalibur,
-Excalibur Prime, Mag, Braton, Braton Prime, Lato, Skana, Kuva Bramma, Imperator).
+This starts Expo. Scan the QR code with **Expo Go** on an Android phone (same Wi-Fi as the
+computer; add `--tunnel` if they can't see each other), or press `a` for a running emulator.
+
+Without a full bundle the app uses the committed **sample bundle** (9 items: Excalibur, Excalibur
+Prime, Mag, Braton, Braton Prime, Lato, Skana, Kuva Bramma, Imperator). To get every item, either
+download the prebuilt full bundle:
+
+```bash
+pnpm fetch-bundle
+```
+
+or build it yourself with `pnpm sync warframe` (below). Restart the app after either.
 
 To check the app builds without a device:
 
 ```bash
 pnpm --filter @codex/app export:android
 ```
+
+### What's in the app
+
+| Screen        | What it does                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| Home          | Pinned games (star to pin/unpin), search across all wikis, "Continue reading"               |
+| Browse tab    | Game hub: search, Continue reading, Popular pages, category tiles with artwork              |
+| All sections  | Every category, grouped (Gear, Upgrades, Items & crafting, World, …)                        |
+| Category list | Items with rank badges; Mastered / To master filters arrive with mastery tracking           |
+| Article       | Header image, quick facts, tabs, folding sections, text size, save, credit and source links |
+| Search tab    | Full-text search (SQLite FTS5) over names and article text, category filters, highlights    |
+| Saved tab     | Saved pages and reading history                                                             |
+| Games tab     | Back to Home                                                                                |
+
+Saved pages, history, pinned games and the text size live in a separate on-phone database
+(`user.db`, see `app/src/data/userRepo.ts`), so they survive bundle updates.
 
 ### Run the sync
 
@@ -119,8 +144,8 @@ pnpm sync warframe
 
 - Fetches about 1,100 wiki pages at most 1 request per second (around 20 minutes the first time).
   Responses are cached in `sync/.cache/`, so re-runs are fast; delete that folder to refetch.
-- Writes `bundles/warframe/<version>.db` and `<version>.report.json` (items without an article),
-  then copies the bundle to `app/assets/bundles/warframe.db`, which the app picks up on its next
+- Writes `bundles/warframe/<version>.db`, `<version>.report.json` (items without an article) and a
+  compressed `latest.db.gz` for publishing (what `pnpm fetch-bundle` downloads), then copies the bundle to `app/assets/bundles/warframe.db`, which the app picks up on its next
   build.
 - Fails if more than 5% of items have no wiki article. Fix those with `titleOverrides` in the
   adapter.
@@ -187,17 +212,23 @@ Nothing else in the pipeline, the bundle format or the app screens is game-speci
 
 ## Status and next phases
 
-Done in phase 1:
+Done:
 
-- Monorepo with strict TypeScript, ESLint, Prettier, Vitest (shared, sync) and Jest (app).
-- Warframe sync: 750 masterable Warframes and weapons, matched to wiki articles.
-- App: Hub, Category list (filter chips shown; Mastered/To master wait for phase 2) and Article
-  (header image, quick facts, tabs, folding sections, text size control, credit and source link).
+- **Phase 1**: monorepo with strict TypeScript, ESLint, Prettier, Vitest (shared, sync) and Jest
+  (app); the Warframe sync (750 masterable Warframes and weapons matched to wiki articles); Hub,
+  Category list and Article screens.
+- **Phase 2**: Home, bottom tabs (Browse / Search / Saved / Games), All sections, full-text Search,
+  Saved and reading history, pinned games, remembered text size, Popular pages, category artwork,
+  and `pnpm fetch-bundle` for the full data.
 
-Not in phase 1 yet: downloading bundles and fetching only changes, Supabase (bundle hosting and the
-profile lookup), mastery tracking, Home, All sections, Search (the FTS5 index is already in the
-bundle), Saved, Connect profile, iOS, Necramechs, Zaw/Kitgun parts and Amps.
+Next:
 
-Phase 2 plan for the backend: run the sync on a schedule (e.g. GitHub Actions) and upload bundles to
-Supabase Storage; use a Supabase Edge Function for the profile lookup only. Edge Functions run Deno
-with short time limits, which suits a profile lookup but not a long crawl that writes SQLite.
+- **Phase 3, mastery tracking**: a Supabase Edge Function for the profile lookup (cached), the
+  Connect profile screen, mastered/rank marks and filters, mastery progress on tiles, and ticking
+  items off by hand when the unofficial endpoint fails.
+- **Phase 4, live data**: run the sync on a schedule (e.g. GitHub Actions) and upload bundles to
+  Supabase Storage; the app downloads a bundle once, then fetches only changed pages using the
+  stored revision IDs. More categories: mods, arcanes, resources, Necramechs, Zaw/Kitgun parts,
+  missions, lore. (Edge Functions run Deno with short time limits: right for the profile lookup,
+  not for the crawl.)
+- **Phase 5**: iOS, and a second game to prove the adapter design.

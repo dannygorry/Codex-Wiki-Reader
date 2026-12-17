@@ -41,6 +41,8 @@ export interface GameAdapter {
   clean: Omit<CleanOptions, 'baseUrl'>;
   /** Item name → wiki title, for names the automatic match gets wrong. */
   titleOverrides: Record<string, string>;
+  /** Item names shown as "Popular pages" on the hub, in order. Missing names are skipped. */
+  featuredItems: string[];
   /** The sync fails when more than this share of items have no article. */
   maxUnmatchedRatio: number;
 }

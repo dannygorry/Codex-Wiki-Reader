@@ -39,6 +39,7 @@ export function writeBundle(file: string, result: SyncResult, opts: WriteBundleO
       meta.run(META_KEYS.builtAt, builtAt.toISOString());
       meta.run(META_KEYS.maxRevisionId, String(result.maxRevisionId));
       meta.run(META_KEYS.itemSource, opts.itemSource);
+      meta.run(META_KEYS.featuredItemIds, JSON.stringify(result.featuredItemIds));
 
       const g = result.game;
       db.prepare(
