@@ -114,7 +114,7 @@ function ArticleBody({
 
           {tab ? (
             <View style={styles.body} key={tab.id}>
-              {groupSections(tab.sections).map((group, g) => {
+              {groupSections(tab.sections).map((group, g, groups) => {
                 const content = group.sections.map((s, i) => (
                   <View key={s.index}>
                     {i > 0 && s.heading ? (
@@ -137,7 +137,7 @@ function ArticleBody({
                     key={group.key}
                     title={group.heading}
                     scale={Math.min(scale, 1.2)}
-                    initiallyOpen={g === 0}
+                    initiallyOpen={groups.findIndex((x) => x.heading !== null) === g}
                   >
                     {content}
                   </FoldingSection>
