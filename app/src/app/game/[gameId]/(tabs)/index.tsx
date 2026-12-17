@@ -1,7 +1,8 @@
 import { CATEGORY_GROUPS } from '@codex/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
+import { useTabGameId } from '../../../../data/GameIdContext';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemCard } from '../../../../components/ItemCard';
@@ -18,7 +19,7 @@ import { categoryHref } from '../../../../navigation';
 import { colors, fonts, radius, space } from '../../../../theme';
 
 export default function GameHub() {
-  const { gameId } = useLocalSearchParams<{ gameId: string }>();
+  const gameId = useTabGameId();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const bundles = useBundles();

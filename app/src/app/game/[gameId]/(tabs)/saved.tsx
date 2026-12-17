@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useTabGameId } from '../../../../data/GameIdContext';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ItemRow, RowSeparator } from '../../../../components/ItemRow';
@@ -10,7 +10,7 @@ import { clearHistory, listRecent, listSaved } from '../../../../data/userRepo';
 import { colors, fonts, space } from '../../../../theme';
 
 export default function SavedTab() {
-  const { gameId } = useLocalSearchParams<{ gameId: string }>();
+  const gameId = useTabGameId();
   const loaded = useGame(gameId);
   const { db, write } = useUserData();
   const saved = useResolvedItems(`saved-list:${gameId}`, () =>
