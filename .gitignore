@@ -5,7 +5,7 @@ coverage/
 .DS_Store
 
 # sync output: full bundles are built locally, only the sample is committed
-bundles/
+/bundles/
 sync/.cache/
 sync/reports/
 
@@ -17,3 +17,4 @@ app/ios/
 app/assets/bundles/*.db
 !app/assets/bundles/*.sample.db
 *.log
+app/expo-env.d.ts

@@ -1,0 +1,56 @@
+{
+  "name": "@codex/app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "ensure-bundle": "node scripts/ensure-bundle.mjs",
+    "postinstall": "node scripts/ensure-bundle.mjs",
+    "start": "node scripts/ensure-bundle.mjs && expo start",
+    "android": "node scripts/ensure-bundle.mjs && expo start --android",
+    "export:android": "node scripts/ensure-bundle.mjs && expo export --platform android",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@codex/shared": "workspace:*",
+    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "domhandler": "^6.0.1",
+    "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-image": "~58.0.19",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.1",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.19",
+    "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "~58.1.0",
+    "htmlparser2": "^12.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "better-sqlite3": "^13.2.0",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.17",
+    "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "<rootDir>/src/**/*.test.ts?(x)"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|htmlparser2|domhandler|domutils|domelementtype|dom-serializer|entities|@codex/.*)"
+    ]
+  }
+}
