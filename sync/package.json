@@ -13,13 +13,11 @@
   "dependencies": {
     "@codex/shared": "workspace:*",
     "@wfcd/items": "1.1276.63",
-    "better-sqlite3": "^13.2.0",
     "cheerio": "^1.2.0",
     "domhandler": "^6.0.1",
     "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.8",
     "@types/sanitize-html": "^2.16.2",
     "tsx": "^4.23.16"

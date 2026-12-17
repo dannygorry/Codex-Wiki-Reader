@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { BUNDLE_SCHEMA_SQL, BUNDLE_SCHEMA_VERSION, META_KEYS } from '@codex/shared';
@@ -23,13 +23,15 @@ export function contentVersionFor(date: Date): string {
 export function writeBundle(file: string, result: SyncResult, opts: WriteBundleOptions): void {
   mkdirSync(dirname(file), { recursive: true });
   if (existsSync(file)) rmSync(file);
-  const db = new Database(file);
+  // Node's built-in SQLite (has FTS5): no native module to compile on install.
+  const db = new DatabaseSync(file);
   try {
-    db.pragma('journal_mode = DELETE');
+    db.exec('PRAGMA journal_mode = DELETE');
     db.exec(BUNDLE_SCHEMA_SQL);
     const builtAt = opts.builtAt ?? new Date();
 
-    db.transaction(() => {
+    db.exec('BEGIN');
+    try {
       const meta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
       meta.run(META_KEYS.schemaVersion, String(BUNDLE_SCHEMA_VERSION));
       meta.run(META_KEYS.contentVersion, opts.contentVersion ?? contentVersionFor(builtAt));
@@ -101,7 +103,11 @@ export function writeBundle(file: string, result: SyncResult, opts: WriteBundleO
         'INSERT INTO search (article_id, item_id, title, body) VALUES (?, ?, ?, ?)',
       );
       for (const d of result.searchDocs) search.run(d.articleId, d.itemId, d.title, d.body);
-    })();
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
 
     db.exec("INSERT INTO search(search) VALUES('optimize')");
     db.exec('VACUUM');

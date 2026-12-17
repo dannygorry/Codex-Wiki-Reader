@@ -75,7 +75,9 @@ One SQLite file per game with tables `meta`, `games`, `categories`, `items`, `ar
 
 ## Getting started
 
-Requires Node 22+ and pnpm 10.
+Requires Node 22.13+ and pnpm 10. No native modules are compiled on install: the sync and tests use the
+SQLite built into Node (`node:sqlite`), so Visual Studio is not needed on Windows. If `pnpm` is not
+installed, `npx pnpm@10.28.0 <command>` works in its place.
 
 ```bash
 pnpm install

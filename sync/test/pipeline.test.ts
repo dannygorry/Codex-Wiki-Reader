@@ -1,5 +1,5 @@
-import Database from 'better-sqlite3';
 import { mkdtempSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -88,12 +88,15 @@ describe('Warframe sync from fixtures', () => {
       itemSource: warframeAdapter.itemSource,
       builtAt: new Date(0),
     });
-    const db = new Database(file, { readonly: true });
+    const db = new DatabaseSync(file, { readOnly: true });
     try {
       const meta = Object.fromEntries(
-        (db.prepare('SELECT key, value FROM meta').all() as { key: string; value: string }[]).map(
-          (r) => [r.key, r.value],
-        ),
+        (
+          db.prepare('SELECT key, value FROM meta').all() as unknown as {
+            key: string;
+            value: string;
+          }[]
+        ).map((r) => [r.key, r.value]),
       );
       expect(meta.schema_version).toBe(String(BUNDLE_SCHEMA_VERSION));
       expect(meta.content_version).toBe('test-1');
@@ -106,7 +109,7 @@ describe('Warframe sync from fixtures', () => {
       });
       const hits = db
         .prepare('SELECT title FROM search WHERE search MATCH ? ORDER BY rank LIMIT 3')
-        .all('"slash dash"') as { title: string }[];
+        .all('"slash dash"') as unknown as { title: string }[];
       expect(hits.map((h) => h.title)).toContain('Excalibur');
       const kuva = db.prepare("SELECT max_rank FROM items WHERE name = 'Kuva Bramma'").get();
       expect(kuva).toEqual({ max_rank: 40 });
