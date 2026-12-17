@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { GAME_IDS } from './bundles';
 import { initPins, migrateUserDb, type UserDb } from './userRepo';
+import { queued, queuedDb } from './webQueue';
 
 interface UserData {
   db: UserDb | null;
@@ -24,11 +25,10 @@ const UserDataContext = createContext<UserData>({ db: null, version: 0, write: a
 export function UserDataProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<UserDb | null>(null);
   const [version, setVersion] = useState(0);
-
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const opened = await openDatabaseAsync('user.db');
+      const opened = queuedDb(await queued(() => openDatabaseAsync('user.db')));
       await migrateUserDb(opened);
       await initPins(opened, GAME_IDS);
       if (!cancelled) setDb(opened);
