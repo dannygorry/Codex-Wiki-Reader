@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { warframeAdapter } from '../src/adapters/warframe';
 import { cleanArticleHtml, splitOffSections } from '../src/html/clean';
 
 const base = {
@@ -93,6 +94,16 @@ describe('cleanArticleHtml', () => {
     expect(res.text).toContain('Credits 25,000');
   });
 
+  it('removes audio players and their file links', () => {
+    const res = cleanArticleHtml(
+      page(
+        `<dl><span class="audio-button"><span typeof="mw:File"><audio controls><source src="/images/A.ogg"></audio></span></span>&#160;(<a class="internal" href="/images/A.ogg">download</a>, <a href="/w/File:A.ogg">history</a>) Ash speaks.</dl><p>Ash. Avatar of murder.</p>`,
+      ),
+      base,
+    );
+    expect(res.text).toBe('Ash speaks. Ash. Avatar of murder.');
+  });
+
   it('turns tabber tabs into headed blocks', () => {
     const res = cleanArticleHtml(
       page(
@@ -121,5 +132,25 @@ describe('splitOffSections', () => {
       [null, 0, 0],
       ['Older', 3, 1],
     ]);
+  });
+});
+
+describe('Warframe cleanup', () => {
+  const wf = { baseUrl: 'https://wiki.warframe.com', ...warframeAdapter.clean };
+
+  it('drops the gallery guidelines box and sound clips from Media pages', () => {
+    const res = cleanArticleHtml(
+      page(`<table style="padding:5px"><tbody><tr><td><b>The following page is a <a href="/w/Category:Gallery">gallery page</a> of Excalibur.</b></td></tr>
+        <tr><td><ul><li><b>High resolution preferred</b>.</li></ul></td></tr></tbody></table>
+        <div class="mw-heading mw-heading2"><h2>SFX</h2></div>
+        <ul><li>Using any ability <dl><span class="audio-button"><audio controls><source src="/images/A.ogg"></audio></span>&#160;(<a href="/images/A.ogg">download</a>, <a href="/w/File:A.ogg">history</a>)</dl></li></ul>
+        <div class="mw-heading mw-heading2"><h2>Images</h2></div>
+        <ul><li><div><img src="/images/thumb/X.png/136px-X.png" width="136"></div><div>The Braton in Codex.</div></li></ul>`),
+      wf,
+    );
+    expect(res.sections.map((s) => s.heading)).toEqual(['Images']);
+    expect(res.text).not.toContain('gallery page');
+    expect(res.text).not.toContain('download');
+    expect(res.sections[0]!.html).toContain('<img');
   });
 });

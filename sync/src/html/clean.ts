@@ -169,6 +169,7 @@ export function cleanArticleHtml(html: string, opts: CleanOptions): CleanResult 
   }
 
   $([...ALWAYS_REMOVE, ...opts.removeSelectors].join(', ')).remove();
+  removeAudioPlayers($);
 
   // Tabbed boxes become headed blocks so every tab's content stays readable.
   $('.tabbertab[data-title]').each((_, el) => {
@@ -246,6 +247,34 @@ export function cleanArticleHtml(html: string, opts: CleanOptions): CleanResult 
     .trim();
 
   return { headerImageUrl, sections, text };
+}
+
+/**
+ * The app cannot play sound, so audio players are removed, together with the
+ * "(download, history)" file links MediaWiki prints after a player.
+ */
+function removeAudioPlayers($: cheerio.CheerioAPI): void {
+  $('audio').each((_, el) => {
+    const audio = $(el);
+    const wrapper = audio.parents('.audio-button').first();
+    const player = wrapper.length ? wrapper : audio.closest('[typeof="mw:File"]');
+    const target = player.length ? player : audio;
+    // Collect the siblings up to the closing ")" and drop them if they are the file links.
+    const trail: AnyNode[] = [];
+    let text = '';
+    for (let n = target[0]!.nextSibling; n && trail.length < 6; n = n.nextSibling) {
+      trail.push(n);
+      text += $(n).text();
+      if (text.includes(')')) break;
+    }
+    const last = trail[trail.length - 1];
+    if (last?.type === 'text' && /^[\s\u00a0]*\(download, history\)/.test(text)) {
+      trail.slice(0, -1).forEach((n) => $(n).remove());
+      // Keep whatever follows the ")" in the same text node.
+      last.data = last.data.slice(last.data.indexOf(')') + 1);
+    }
+    target.remove();
+  });
 }
 
 /** Text of an HTML fragment, with a space wherever a block or line break ends. */
