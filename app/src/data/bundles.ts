@@ -1,4 +1,5 @@
 import { Asset } from 'expo-asset';
+import { Platform } from 'react-native';
 import { importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 import warframeBundle from '../../assets/bundles/warframe.db';
@@ -32,7 +33,7 @@ export function openBundle(gameId: string): Promise<OpenBundle> {
     const asset = Asset.fromModule(assetId);
     const name = `bundle-${gameId}.db`;
     const hashKey = `bundle-hash:${gameId}`;
-    const current = asset.hash ?? asset.uri;
+    const current = await fingerprint(asset);
     const previous = await Storage.getItem(hashKey);
     await importDatabaseFromAssetAsync(name, { assetId, forceOverwrite: previous !== current });
     await Storage.setItem(hashKey, current);
@@ -40,4 +41,17 @@ export function openBundle(gameId: string): Promise<OpenBundle> {
     const info = await assertCompatible(db);
     return { db: queuedDb(db), info };
   });
+}
+
+/** Identifies the shipped file, so a changed bundle replaces the stored copy. */
+async function fingerprint(asset: Asset): Promise<string> {
+  if (asset.hash) return asset.hash;
+  if (Platform.OS === 'web') {
+    // In the web preview the asset URL has no hash and stays the same when the
+    // file changes, so hash the file itself (about a second for the full bundle).
+    const bytes = await (await fetch(asset.uri)).arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return asset.uri;
 }

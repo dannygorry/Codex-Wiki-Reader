@@ -43,7 +43,7 @@ export function ItemRow({
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
           {meta ??
-            `${item.type}${item.masteryReq !== null ? ` · MR ${item.masteryReq}` : ''}${
+            `${item.type}${item.masteryReq ? ` · MR ${item.masteryReq}` : ''}${
               item.articleId ? '' : ' · no wiki article'
             }`}
         </Text>

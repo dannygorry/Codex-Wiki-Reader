@@ -81,7 +81,15 @@ describe('cleanArticleHtml', () => {
       page(`<p>Deals <img src="/images/Slash.png" width="16"> damage.</p><div><span></span></div>`),
       base,
     );
-    expect(res.sections[0]!.html).toBe('<p>Deals  damage.</p>');
+    expect(res.sections[0]!.html).toBe('<p>Deals damage.</p>');
+  });
+
+  it('collapses the spaces a removed icon leaves inside bold text', () => {
+    const res = cleanArticleHtml(
+      page(`<p>Sold for <b><img src="/images/Credits.png" width="20">&#160;1,250</b>.</p>`),
+      base,
+    );
+    expect(res.sections[0]!.html).toBe('<p>Sold for <b>1,250</b>.</p>');
   });
 
   it('replaces icon-only tooltips with their name', () => {

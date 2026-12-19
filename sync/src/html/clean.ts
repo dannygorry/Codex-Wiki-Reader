@@ -110,9 +110,14 @@ function sanitize(html: string): string {
     disallowedTagsMode: 'discard',
     nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
   });
-  return pruneEmpty(clean)
-    .replace(/[ \t]*\n[\s]*/g, '\n')
-    .trim();
+  return (
+    pruneEmpty(clean)
+      .replace(/[ \t]*\n[\s]*/g, '\n')
+      // Removed icons leave their surrounding spaces behind ("sold for  1,250").
+      .replace(/(?: |&nbsp;){2,}/g, ' ')
+      .replace(/(?: |&nbsp;)(<(?:a|b|strong|i|em|u|s|sup|sub|code)\b[^>]*>)(?: |&nbsp;)/g, ' $1')
+      .trim()
+  );
 }
 
 const PRUNABLE = 'div, p, li, ul, ol, a, b, strong, i, em, dl, dt, dd, blockquote';
