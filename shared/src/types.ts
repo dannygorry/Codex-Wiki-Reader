@@ -108,3 +108,39 @@ export interface Article {
   headerImageUrl: string | null;
   tabs: ArticleTab[];
 }
+
+export type Refinement = 'intact' | 'exceptional' | 'flawless' | 'radiant';
+
+/** One reward of a relic at one refinement level. */
+export interface RelicReward {
+  relicId: string;
+  refinement: Refinement;
+  /** As the game names the part, e.g. "Braton Prime Barrel". */
+  itemName: string;
+  /** The Prime item the part belongs to (e.g. Braton Prime), or null for Forma and unknown parts. */
+  parentItemId: string | null;
+  rarity: 'Common' | 'Uncommon' | 'Rare';
+  /** Percent, 0 to 100. Differs per refinement. */
+  chance: number;
+}
+
+export interface Relic {
+  /** The name without refinement, e.g. "Axi A1". */
+  id: string;
+  gameId: string;
+  name: string;
+  /** "Lith", "Meso", "Neo", "Axi" or "Requiem". */
+  era: string;
+  vaulted: boolean;
+  rewards: RelicReward[];
+}
+
+/** Where an item (a mod or a resource) drops. */
+export interface DropSource {
+  gameId: string;
+  itemName: string;
+  source: string;
+  rarity: string | null;
+  /** Percent, or null when the data gives none. */
+  chance: number | null;
+}

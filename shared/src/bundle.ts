@@ -4,7 +4,7 @@
  * Bump BUNDLE_SCHEMA_VERSION whenever the tables below change shape. The
  * content version (meta key "content_version") changes on every sync.
  */
-export const BUNDLE_SCHEMA_VERSION = 1;
+export const BUNDLE_SCHEMA_VERSION = 2;
 
 export const META_KEYS = {
   schemaVersion: 'schema_version',
@@ -88,6 +88,35 @@ CREATE TABLE article_sections (
   PRIMARY KEY (article_id, tab_id, idx)
 );
 
+CREATE TABLE relics (
+  id TEXT PRIMARY KEY,
+  game_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  era TEXT NOT NULL,
+  vaulted INTEGER NOT NULL
+);
+
+CREATE TABLE relic_rewards (
+  relic_id TEXT NOT NULL REFERENCES relics(id),
+  refinement TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  parent_item_id TEXT,
+  rarity TEXT NOT NULL,
+  chance REAL NOT NULL,
+  PRIMARY KEY (relic_id, refinement, item_name)
+);
+CREATE INDEX relic_rewards_item ON relic_rewards(item_name);
+CREATE INDEX relic_rewards_parent ON relic_rewards(parent_item_id);
+
+CREATE TABLE drop_sources (
+  game_id TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  source TEXT NOT NULL,
+  rarity TEXT,
+  chance REAL
+);
+CREATE INDEX drop_sources_item ON drop_sources(item_name COLLATE NOCASE);
+
 CREATE VIRTUAL TABLE search USING fts5(
   article_id UNINDEXED,
   item_id UNINDEXED,
@@ -157,4 +186,29 @@ export interface SectionRow {
   heading: string | null;
   level: number;
   html: string;
+}
+
+export interface RelicRow {
+  id: string;
+  game_id: string;
+  name: string;
+  era: string;
+  vaulted: number;
+}
+
+export interface RelicRewardRow {
+  relic_id: string;
+  refinement: string;
+  item_name: string;
+  parent_item_id: string | null;
+  rarity: string;
+  chance: number;
+}
+
+export interface DropSourceRow {
+  game_id: string;
+  item_name: string;
+  source: string;
+  rarity: string | null;
+  chance: number | null;
 }

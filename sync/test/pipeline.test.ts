@@ -115,6 +115,71 @@ describe('Warframe sync from fixtures', () => {
   });
 });
 
+describe('relics and drop sources in the bundle', () => {
+  it('writes them and reads them back', async () => {
+    const base = await runSync(warframeAdapter, offlineClient(), { only: SAMPLE_ITEMS.warframe });
+    const reward = (refinement: 'intact' | 'radiant', chance: number) => ({
+      relicId: 'Axi A1',
+      refinement,
+      itemName: 'Braton Prime Barrel',
+      parentItemId: '/Lotus/Weapons/Tenno/Rifle/PrimeBraton',
+      rarity: 'Uncommon' as const,
+      chance,
+    });
+    const result: SyncResult = {
+      ...base,
+      relics: [
+        {
+          id: 'Axi A1',
+          gameId: 'warframe',
+          name: 'Axi A1',
+          era: 'Axi',
+          vaulted: true,
+          rewards: [reward('intact', 11), reward('radiant', 20)],
+        },
+      ],
+      dropSources: [
+        {
+          gameId: 'warframe',
+          itemName: 'Serration',
+          source: 'Scorpion',
+          rarity: 'Rare',
+          chance: 0.22,
+        },
+        { gameId: 'warframe', itemName: 'Ferrite', source: 'Mercury', rarity: null, chance: null },
+      ],
+    };
+    const file = join(mkdtempSync(join(tmpdir(), 'codex-bundle-')), 'warframe.db');
+    writeBundle(file, result, { itemSource: 'test', builtAt: new Date(0) });
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+      expect(db.prepare('SELECT id, era, vaulted FROM relics').all()).toEqual([
+        { id: 'Axi A1', era: 'Axi', vaulted: 1 },
+      ]);
+      expect(
+        db.prepare('SELECT refinement, chance FROM relic_rewards ORDER BY chance').all(),
+      ).toEqual([
+        { refinement: 'intact', chance: 11 },
+        { refinement: 'radiant', chance: 20 },
+      ]);
+      expect(
+        db.prepare('SELECT item_name, rarity, chance FROM drop_sources ORDER BY item_name').all(),
+      ).toEqual([
+        { item_name: 'Ferrite', rarity: null, chance: null },
+        { item_name: 'Serration', rarity: 'Rare', chance: 0.22 },
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('is empty when the sync found none', async () => {
+    const res = await runSync(warframeAdapter, offlineClient(), { only: SAMPLE_ITEMS.warframe });
+    expect(res.relics).toEqual([]);
+    expect(res.dropSources).toEqual([]);
+  });
+});
+
 describe('unmatched items', () => {
   it('keeps items without an article and reports them', async () => {
     const adapter: GameAdapter = {

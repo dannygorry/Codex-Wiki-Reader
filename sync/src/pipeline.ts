@@ -1,4 +1,13 @@
-import type { Article, ArticleTab, Category, Game, Item, Section } from '@codex/shared';
+import type {
+  Article,
+  ArticleTab,
+  Category,
+  DropSource,
+  Game,
+  Item,
+  Relic,
+  Section,
+} from '@codex/shared';
 import { wikiPageUrl } from '@codex/shared';
 import type { GameAdapter, LoadItemsOptions } from './adapters/types';
 import { cleanArticleHtml, splitOffSections } from './html/clean';
@@ -30,6 +39,10 @@ export interface SyncResult {
   items: Item[];
   articles: Article[];
   searchDocs: SearchDoc[];
+  /** Relics and the parts they drop, for the relic tools. */
+  relics: Relic[];
+  /** Where mods and resources drop, for the farm guide. */
+  dropSources: DropSource[];
   /** Items to feature on the hub, in the adapter's order. */
   featuredItemIds: string[];
   /** Highest wiki revision in the result: where change fetching will start. */
@@ -249,6 +262,8 @@ export async function runSync(
     items,
     articles: [...articles, ...linkedArticles],
     searchDocs,
+    relics: [],
+    dropSources: [],
     featuredItemIds,
     maxRevisionId,
     report,
