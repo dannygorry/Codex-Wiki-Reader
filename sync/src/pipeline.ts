@@ -9,7 +9,7 @@ import type {
   Section,
 } from '@codex/shared';
 import { wikiPageUrl } from '@codex/shared';
-import type { GameAdapter, LoadItemsOptions } from './adapters/types';
+import type { AdapterExtras, GameAdapter, LoadItemsOptions } from './adapters/types';
 import { cleanArticleHtml, splitOffSections } from './html/clean';
 import { canonicalizeLinks, linkedTitles } from './links';
 import type { WikiClient } from './wiki/client';
@@ -58,6 +58,8 @@ export interface RunSyncOptions extends LoadItemsOptions {
 
 /** Linked pages that fail one after another mean the wiki or network is down. */
 const MAX_CONSECUTIVE_LINK_FAILURES = 25;
+
+const NO_EXTRAS: AdapterExtras = { relics: [], dropSources: [] };
 
 interface PageContent {
   title: string;
@@ -238,6 +240,9 @@ export async function runSync(
     });
   });
 
+  // 4b. Relics and drop tables, from the same item source (not for partial runs).
+  const extras = !opts.only && adapter.loadExtras ? await adapter.loadExtras(items) : NO_EXTRAS;
+
   const report: SyncReport = {
     itemCount: items.length,
     articleCount: articles.length,
@@ -262,8 +267,7 @@ export async function runSync(
     items,
     articles: [...articles, ...linkedArticles],
     searchDocs,
-    relics: [],
-    dropSources: [],
+    ...extras,
     featuredItemIds,
     maxRevisionId,
     report,

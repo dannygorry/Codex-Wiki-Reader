@@ -184,6 +184,7 @@ describe('unmatched items', () => {
   it('keeps items without an article and reports them', async () => {
     const adapter: GameAdapter = {
       ...warframeAdapter,
+      loadExtras: undefined,
       loadItems: async () => [
         {
           item: {
@@ -233,6 +234,7 @@ describe('followLinks', () => {
 
   const adapter: GameAdapter = {
     ...warframeAdapter,
+    loadExtras: undefined,
     tabs: [
       { id: 'overview', label: 'Overview', subpage: null },
       { id: 'extra', label: 'Extra', subpage: 'Extra' },

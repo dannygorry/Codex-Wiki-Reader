@@ -2,6 +2,7 @@ import Items from '@wfcd/items';
 import { createRequire } from 'node:module';
 import type { GameAdapter, LoadItemsOptions, SourceItem } from '../types';
 import { warframeCategories } from './categories';
+import { relicsFromWfcd, type WfcdRelic } from './extras';
 import { toSourceItem, type WfcdItem } from './items';
 
 const require = createRequire(import.meta.url);
@@ -52,6 +53,11 @@ export const warframeAdapter: GameAdapter = {
       out.push(s);
     }
     return out.sort((a, b) => a.item.name.localeCompare(b.item.name));
+  },
+
+  async loadExtras(items) {
+    const relics = new Items({ category: ['Relics'] }) as unknown as WfcdRelic[];
+    return { relics: relicsFromWfcd(relics, items), dropSources: [] };
   },
 
   // No Builds tab: the wiki's /Maximization pages are calculators that need its JavaScript.
