@@ -66,7 +66,9 @@ bundles/  Full bundles built locally by the sync (git-ignored)
 ### Bundle format (`shared/src/bundle.ts`)
 
 One SQLite file per game with tables `meta`, `games`, `categories`, `items`, `articles`,
-`article_tabs`, `article_sections` and an FTS5 table `search`.
+`article_tabs`, `article_sections`, an FTS5 table `search`, and, for the tools, `relics`,
+`relic_rewards` (the chance of each part at each refinement, with the Prime item it belongs to) and
+`drop_sources` (where mods and resources drop).
 
 - `meta.schema_version`: bump `BUNDLE_SCHEMA_VERSION` whenever the tables change shape. The app
   refuses a bundle with a different schema version.
@@ -132,7 +134,27 @@ pnpm --filter @codex/app export:android
 | Article       | Header image, quick facts, tabs, folding sections, text size, save, credit and source links |
 | Search tab    | Full-text search (SQLite FTS5) over names and article text, category filters, highlights    |
 | Saved tab     | Saved pages and reading history                                                             |
+| Tools tab     | Compare items, Relic finder, Farm guide, Mod builder (see below)                            |
 | Games tab     | Back to Home                                                                                |
+
+### Tools
+
+Every tool reads the bundle, so it works offline. The Tools tab lists them from
+`app/src/tools/registry.ts`; a new tool adds itself there.
+
+| Tool          | What it does                                                                                                  | Not covered                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Compare items | Two items side by side, the better stat marked; also opened from the compare button on an item page           | Stats an item does not have show a dash                                  |
+| Relic finder  | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge; a wanted list ranks relics to run | Drop rates come from the WFCD data, not the live game                    |
+| Farm guide    | Where a mod or resource drops, best chance first, or "No drop data" with a link to its wiki page              | Mods and resources only; no enemy or mission pages                       |
+| Mod builder   | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances |
+
+The wanted list and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
+`user.db`. The mod builder assumes a rank 30 item (capacity 30, or 60 with a Reactor); its polarity
+and aura rules come from the wiki's Polarity, Aura and Orokin Reactor pages.
+
+Bundle schema 2 added the relic and drop tables. An app of this version refuses a schema 1 bundle:
+rebuild it with `pnpm sync warframe`, or download the current `latest.db.gz`.
 
 Saved pages, history, pinned games and the text size live in a separate on-phone database
 (`user.db`, see `app/src/data/userRepo.ts`), so they survive bundle updates.
