@@ -17,6 +17,7 @@ export function ItemPicker({
   gameId,
   imagesEnabled = true,
   categoryIds,
+  primeOnly = false,
   placeholder = 'Search items',
   onPick,
 }: {
@@ -24,14 +25,16 @@ export function ItemPicker({
   gameId: string;
   imagesEnabled?: boolean;
   categoryIds?: string[];
+  /** Only Prime items. */
+  primeOnly?: boolean;
   placeholder?: string;
   onPick: (item: Item) => void;
 }) {
   const [text, setText] = useState('');
   const query = text.trim();
   const results = useQuery(
-    query ? `pick:${gameId}:${categoryIds?.join(',') ?? ''}:${query}` : null,
-    () => findItemsByName(db, query, 8, categoryIds),
+    query ? `pick:${gameId}:${categoryIds?.join(',') ?? ''}:${primeOnly}:${query}` : null,
+    () => findItemsByName(db, query, 8, categoryIds, primeOnly),
   );
   const items = query && results.status === 'ready' ? results.data : [];
   return (

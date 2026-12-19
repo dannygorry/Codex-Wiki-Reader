@@ -1,5 +1,5 @@
 import { openMemoryDb, openSampleDb } from '../test/sampleDb';
-import { findItemsByName, findRelicsForPart, getRelic } from './toolsRepo';
+import { findItemsByName, findRelicsForPart, getRelic, getRelicHitsForItems } from './toolsRepo';
 
 describe('findItemsByName', () => {
   const db = openSampleDb();
@@ -23,6 +23,11 @@ describe('findItemsByName', () => {
     const warframes = await findItemsByName(db, 'a', 20, ['warframes']);
     expect(warframes.map((i) => i.name).sort()).toEqual(['Excalibur', 'Excalibur Prime', 'Mag']);
     expect(await findItemsByName(db, 'exc', 20, [])).toEqual([]);
+  });
+
+  it('can be limited to Prime items', async () => {
+    const names = (await findItemsByName(db, 'a', 20, undefined, true)).map((i) => i.name);
+    expect(names).toEqual(['Braton Prime', 'Excalibur Prime']);
   });
 
   it('returns nothing for empty text', async () => {
@@ -119,5 +124,44 @@ describe('relic queries', () => {
 
   it('returns null for an unknown relic', async () => {
     expect(await getRelic(db, 'Nope', 'intact')).toBeNull();
+  });
+});
+
+describe('getRelicHitsForItems', () => {
+  const db = openMemoryDb(`
+    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1), ('Lith B2','warframe','Lith B2','Lith',0);
+    INSERT INTO relic_rewards VALUES
+      ('Axi A1','intact','Braton Prime Barrel','/bp','Uncommon',11),
+      ('Axi A1','radiant','Braton Prime Barrel','/bp','Uncommon',20),
+      ('Axi A1','intact','Soma Prime Stock','/sp','Rare',2),
+      ('Lith B2','intact','Braton Prime Stock','/bp','Common',25.33),
+      ('Lith B2','intact','Ash Prime Systems','/ap','Common',25.33);
+  `);
+  afterAll(() => db.close());
+
+  it('returns the hits for the parts of the wanted items only', async () => {
+    const hits = await getRelicHitsForItems(db, ['/bp', '/sp'], 'intact', true);
+    expect(hits.map((h) => [h.relicId, h.itemName]).sort()).toEqual([
+      ['Axi A1', 'Braton Prime Barrel'],
+      ['Axi A1', 'Soma Prime Stock'],
+      ['Lith B2', 'Braton Prime Stock'],
+    ]);
+  });
+
+  it('hides vaulted relics unless asked', async () => {
+    const hits = await getRelicHitsForItems(db, ['/bp', '/sp'], 'intact', false);
+    expect(hits.map((h) => h.relicId)).toEqual(['Lith B2']);
+  });
+
+  it('uses the chosen refinement', async () => {
+    const intact = await getRelicHitsForItems(db, ['/bp'], 'intact', true);
+    const radiant = await getRelicHitsForItems(db, ['/bp'], 'radiant', true);
+    expect(intact.find((h) => h.itemName === 'Braton Prime Barrel')!.chance).toBe(11);
+    expect(radiant.find((h) => h.itemName === 'Braton Prime Barrel')!.chance).toBe(20);
+  });
+
+  it('returns nothing for an empty list or an item with no relic data', async () => {
+    expect(await getRelicHitsForItems(db, [], 'intact', true)).toEqual([]);
+    expect(await getRelicHitsForItems(db, ['/unknown'], 'intact', true)).toEqual([]);
   });
 });

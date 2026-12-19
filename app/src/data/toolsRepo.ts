@@ -8,13 +8,14 @@ const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 /**
  * Items whose name starts with, then merely contains, `text` (case-insensitive).
  * `%` and `_` in the text are plain characters. `categoryIds` limits the search;
- * an empty list matches nothing.
+ * an empty list matches nothing. `primeOnly` keeps Prime items.
  */
 export async function findItemsByName(
   db: Db,
   text: string,
   limit = 20,
   categoryIds?: string[],
+  primeOnly = false,
 ): Promise<Item[]> {
   const needle = text.trim();
   if (!needle || categoryIds?.length === 0) return [];
@@ -25,6 +26,7 @@ export async function findItemsByName(
     where += ` AND category_id IN (${categoryIds.map(() => '?').join(', ')})`;
     params.push(...categoryIds);
   }
+  if (primeOnly) where += " AND (name LIKE '% Prime' OR name LIKE '% Prime %')";
   params.push(`${like}%`, limit);
   const rows = await db.getAllAsync<ItemRow>(
     `SELECT * FROM items WHERE ${where}
@@ -38,6 +40,11 @@ export async function findItemsByName(
 const RARITY_ORDER_SQL = "CASE w.rarity WHEN 'Common' THEN 0 WHEN 'Uncommon' THEN 1 ELSE 2 END";
 
 type RelicHitRow = Omit<RelicHit, 'vaulted'> & { vaulted: number };
+
+const HIT_SELECT = `SELECT r.id AS relicId, r.name AS name, r.era AS era, r.vaulted AS vaulted,
+            w.item_name AS itemName, w.rarity AS rarity, w.chance AS chance
+     FROM relic_rewards w JOIN relics r ON r.id = w.relic_id`;
+const HIT_ORDER = 'ORDER BY w.chance DESC, r.name COLLATE NOCASE, w.item_name';
 
 const toHit = (r: RelicHitRow): RelicHit => ({ ...r, vaulted: r.vaulted === 1 });
 
@@ -54,12 +61,9 @@ export async function findRelicsForPart(
   const needle = text.trim();
   if (!needle) return [];
   const rows = await db.getAllAsync<RelicHitRow>(
-    `SELECT r.id AS relicId, r.name AS name, r.era AS era, r.vaulted AS vaulted,
-            w.item_name AS itemName, w.rarity AS rarity, w.chance AS chance
-     FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
+    `${HIT_SELECT}
      WHERE w.refinement = ? AND w.item_name LIKE ? ESCAPE '\\'
-     ORDER BY w.chance DESC, r.name COLLATE NOCASE, w.item_name
-     LIMIT ?`,
+     ${HIT_ORDER} LIMIT ?`,
     [refinement, `%${escapeLike(needle)}%`, limit],
   );
   return rows.map(toHit);
@@ -93,4 +97,22 @@ export async function getRelic(
       chance: w.chance,
     })),
   };
+}
+
+/** Every relic that drops a part of one of the given Prime items, at one refinement. */
+export async function getRelicHitsForItems(
+  db: Db,
+  itemIds: string[],
+  refinement: Refinement,
+  includeVaulted: boolean,
+): Promise<RelicHit[]> {
+  if (!itemIds.length) return [];
+  const rows = await db.getAllAsync<RelicHitRow>(
+    `${HIT_SELECT}
+     WHERE w.refinement = ? AND w.parent_item_id IN (${itemIds.map(() => '?').join(', ')})
+       ${includeVaulted ? '' : 'AND r.vaulted = 0'}
+     ${HIT_ORDER}`,
+    [refinement, ...itemIds],
+  );
+  return rows.map(toHit);
 }
