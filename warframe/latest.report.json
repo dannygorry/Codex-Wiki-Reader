@@ -3,5 +3,7 @@
   "articleCount": 748,
   "unmatched": [],
   "unmatchedRatio": 0,
-  "networkRequests": 0
+  "networkRequests": 4526,
+  "linkedPageCount": 4411,
+  "failedLinkedPages": []
 }
