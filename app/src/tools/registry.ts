@@ -1,6 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentType } from 'react';
 import type { ToolId } from '../navigation';
+import { CompareScreen } from './CompareScreen';
 
 /** A screen in the Tools tab. Each tool adds itself here, which lists it on the tab. */
 export interface ToolDef {
@@ -13,4 +14,12 @@ export interface ToolDef {
   Screen: ComponentType<{ gameId: string }>;
 }
 
-export const TOOLS: ToolDef[] = [];
+export const TOOLS: ToolDef[] = [
+  {
+    id: 'compare',
+    title: 'Compare items',
+    blurb: 'Two items side by side, with the better stat marked.',
+    icon: 'git-compare-outline',
+    Screen: CompareScreen,
+  },
+];
