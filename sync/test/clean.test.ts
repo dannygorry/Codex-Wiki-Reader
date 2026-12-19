@@ -92,6 +92,20 @@ describe('cleanArticleHtml', () => {
     expect(res.sections[0]!.html).toBe('<p>Sold for <b>1,250</b>.</p>');
   });
 
+  it('keeps spacing inside code and pre, and the spaces around kept images', () => {
+    const res = cleanArticleHtml(
+      page(
+        `<p>Run <code>a    b</code> here.</p><pre>x   y</pre><p>Before <img src="/images/Map.png" width="300"> after.</p>`,
+      ),
+      base,
+    );
+    const html = res.sections[0]!.html;
+    expect(html).toContain('<code>a    b</code>');
+    expect(html).toContain('<pre>x   y</pre>');
+    expect(html).toContain('Before <img');
+    expect(html).toContain('> after.');
+  });
+
   it('replaces icon-only tooltips with their name', () => {
     const res = cleanArticleHtml(
       page(
@@ -160,5 +174,17 @@ describe('Warframe cleanup', () => {
     expect(res.text).not.toContain('gallery page');
     expect(res.text).not.toContain('download');
     expect(res.sections[0]!.html).toContain('<img');
+  });
+
+  it('removes only the guidelines box when it sits inside a layout table', () => {
+    const res = cleanArticleHtml(
+      page(`<table><tbody><tr><td>
+        <table><tbody><tr><td>A <a href="/w/Category:Gallery">gallery page</a>.</td></tr></tbody></table>
+        <p>The page itself.</p>
+        </td></tr></tbody></table>`),
+      wf,
+    );
+    expect(res.text).not.toContain('gallery page');
+    expect(res.text).toContain('The page itself.');
   });
 });

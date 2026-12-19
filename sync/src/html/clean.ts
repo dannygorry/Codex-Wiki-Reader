@@ -110,14 +110,9 @@ function sanitize(html: string): string {
     disallowedTagsMode: 'discard',
     nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
   });
-  return (
-    pruneEmpty(clean)
-      .replace(/[ \t]*\n[\s]*/g, '\n')
-      // Removed icons leave their surrounding spaces behind ("sold for  1,250").
-      .replace(/(?: |&nbsp;){2,}/g, ' ')
-      .replace(/(?: |&nbsp;)(<(?:a|b|strong|i|em|u|s|sup|sub|code)\b[^>]*>)(?: |&nbsp;)/g, ' $1')
-      .trim()
-  );
+  return pruneEmpty(clean)
+    .replace(/[ \t]*\n[\s]*/g, '\n')
+    .trim();
 }
 
 const PRUNABLE = 'div, p, li, ul, ol, a, b, strong, i, em, dl, dt, dd, blockquote';
@@ -136,7 +131,41 @@ function pruneEmpty(html: string): string {
     });
     if (!removed) break;
   }
+  collapseSpaces($);
   return $.html();
+}
+
+const SPACES = /[ \u00a0]{2,}/g;
+const KEEP_SPACING = new Set(['pre', 'code']);
+/** Elements that stand between words, so a space on each side of them is kept. */
+const SPACE_BREAKS = new Set(['img', 'br', 'hr']);
+
+/**
+ * Removed icons leave their surrounding spaces behind ("sold for  1,250"),
+ * often split across a tag ("for <b>&nbsp;1,250"). Collapses each run of
+ * spaces to one, across tags too. Text in <pre> and <code> keeps its spacing.
+ */
+function collapseSpaces($: cheerio.CheerioAPI): void {
+  let endsWithSpace = false;
+  const visit = (nodes: AnyNode[]): void => {
+    for (const node of nodes) {
+      if (node.type === 'text') {
+        let text = node.data.replace(SPACES, ' ');
+        if (endsWithSpace) text = text.replace(/^[ \u00a0]+/, '');
+        node.data = text;
+        if (text) endsWithSpace = /[ \u00a0]$/.test(text);
+      } else if (
+        node.type === 'tag' &&
+        !KEEP_SPACING.has(node.name) &&
+        !SPACE_BREAKS.has(node.name)
+      ) {
+        visit(node.children);
+      } else {
+        endsWithSpace = false;
+      }
+    }
+  };
+  visit($.root().contents().toArray());
 }
 
 function headingOf($: cheerio.CheerioAPI, el: Element): { text: string; level: number } | null {

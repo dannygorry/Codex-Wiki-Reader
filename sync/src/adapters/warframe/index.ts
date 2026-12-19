@@ -91,7 +91,8 @@ export const warframeAdapter: GameAdapter = {
       // "Edit data" links into Lua modules.
       '.foundrytable .button',
       // Gallery pages open with the wiki's upload guidelines for editors.
-      'table:has(a[href="/w/Category:Gallery"])',
+      // Innermost table only: an outer layout table can hold the whole page.
+      'table:not(:has(table)):has(a[href="/w/Category:Gallery"])',
       // Sound clips: the app has no audio player, so only "(download, history)" links would remain.
       'li:has(.audio-button)',
     ],

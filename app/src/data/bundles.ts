@@ -22,11 +22,26 @@ export interface OpenBundle {
   info: BundleInfo;
 }
 
+/** Bundles opened or being opened, so a second caller shares the first open. */
+const opening = new Map<string, Promise<OpenBundle>>();
+
 /**
  * Copies the bundled database into app storage (only when the shipped file
- * changed since last launch) and opens it read-only.
+ * changed since last launch) and opens it read-only. Each game is opened once:
+ * later calls, such as React running an effect twice in development, get the
+ * same database. A failed open is forgotten, so the next call tries again.
  */
 export function openBundle(gameId: string): Promise<OpenBundle> {
+  let open = opening.get(gameId);
+  if (!open) {
+    open = load(gameId);
+    opening.set(gameId, open);
+    open.catch(() => opening.delete(gameId));
+  }
+  return open;
+}
+
+function load(gameId: string): Promise<OpenBundle> {
   return queued(async () => {
     const assetId = BUNDLE_ASSETS[gameId];
     if (assetId === undefined) throw new Error(`No bundle for game "${gameId}"`);
@@ -47,8 +62,13 @@ export function openBundle(gameId: string): Promise<OpenBundle> {
 async function fingerprint(asset: Asset): Promise<string> {
   if (asset.hash) return asset.hash;
   if (Platform.OS === 'web') {
-    // In the web preview the asset URL has no hash and stays the same when the
-    // file changes, so hash the file itself (about a second for the full bundle).
+    // On web the asset URL has no hash and stays the same when the file changes.
+    // A static host's ETag or Last-Modified header identifies the file cheaply.
+    const head = await fetch(asset.uri, { method: 'HEAD' });
+    const tag = head.headers.get('etag') ?? head.headers.get('last-modified');
+    if (tag) return `${tag}|${head.headers.get('content-length') ?? ''}`;
+    // The development server sends neither, so hash the file itself (about a
+    // second for the full bundle).
     const bytes = await (await fetch(asset.uri)).arrayBuffer();
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');

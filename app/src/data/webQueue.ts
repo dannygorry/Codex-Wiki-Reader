@@ -16,6 +16,13 @@ export function queued<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * Calls the queue cannot support. A transaction callback runs queries that
+ * would wait behind the transaction itself, so it never finishes; prepared
+ * statements run outside the wrapper, so they would skip the queue.
+ */
+const UNSUPPORTED = /^(with\w*TransactionAsync|prepareAsync)$/;
+
 /** Wraps a database so each of its async calls goes through `queued`. */
 export function queuedDb<T extends object>(db: T): T {
   if (Platform.OS !== 'web') return db;
@@ -24,6 +31,14 @@ export function queuedDb<T extends object>(db: T): T {
       const value = Reflect.get(target, prop, receiver);
       if (typeof value !== 'function' || typeof prop !== 'string' || !prop.endsWith('Async')) {
         return value;
+      }
+      if (UNSUPPORTED.test(prop)) {
+        return () =>
+          Promise.reject(
+            new Error(
+              `${prop} is not supported on web: the database queue would hang or be skipped`,
+            ),
+          );
       }
       return (...args: unknown[]) =>
         queued(() => (value as (...a: unknown[]) => Promise<unknown>).apply(target, args));
