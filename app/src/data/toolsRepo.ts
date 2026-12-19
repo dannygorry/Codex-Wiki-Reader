@@ -1,5 +1,6 @@
-import type { Item, ItemRow } from '@codex/shared';
+import type { Item, ItemRow, Refinement, Relic, RelicRewardRow, RelicRow } from '@codex/shared';
 import type { BindValue, Db } from './db';
+import type { RelicHit } from '../tools/relics';
 import { toItem } from './repo';
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -32,4 +33,64 @@ export async function findItemsByName(
     params,
   );
   return rows.map(toItem);
+}
+
+const RARITY_ORDER_SQL = "CASE w.rarity WHEN 'Common' THEN 0 WHEN 'Uncommon' THEN 1 ELSE 2 END";
+
+type RelicHitRow = Omit<RelicHit, 'vaulted'> & { vaulted: number };
+
+const toHit = (r: RelicHitRow): RelicHit => ({ ...r, vaulted: r.vaulted === 1 });
+
+/**
+ * Every relic that drops a part whose name contains `text`, with the chance at one
+ * refinement, best chance first. A search such as "Braton Prime" lists all its parts.
+ */
+export async function findRelicsForPart(
+  db: Db,
+  text: string,
+  refinement: Refinement,
+  limit = 200,
+): Promise<RelicHit[]> {
+  const needle = text.trim();
+  if (!needle) return [];
+  const rows = await db.getAllAsync<RelicHitRow>(
+    `SELECT r.id AS relicId, r.name AS name, r.era AS era, r.vaulted AS vaulted,
+            w.item_name AS itemName, w.rarity AS rarity, w.chance AS chance
+     FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
+     WHERE w.refinement = ? AND w.item_name LIKE ? ESCAPE '\\'
+     ORDER BY w.chance DESC, r.name COLLATE NOCASE, w.item_name
+     LIMIT ?`,
+    [refinement, `%${escapeLike(needle)}%`, limit],
+  );
+  return rows.map(toHit);
+}
+
+/** One relic with its rewards at a refinement, the commonest first and the rarest last. */
+export async function getRelic(
+  db: Db,
+  relicId: string,
+  refinement: Refinement,
+): Promise<Relic | null> {
+  const relic = await db.getFirstAsync<RelicRow>('SELECT * FROM relics WHERE id = ?', [relicId]);
+  if (!relic) return null;
+  const rewards = await db.getAllAsync<RelicRewardRow>(
+    `SELECT w.* FROM relic_rewards w WHERE w.relic_id = ? AND w.refinement = ?
+     ORDER BY ${RARITY_ORDER_SQL}, w.chance DESC, w.item_name`,
+    [relicId, refinement],
+  );
+  return {
+    id: relic.id,
+    gameId: relic.game_id,
+    name: relic.name,
+    era: relic.era,
+    vaulted: relic.vaulted === 1,
+    rewards: rewards.map((w) => ({
+      relicId: w.relic_id,
+      refinement: w.refinement as Refinement,
+      itemName: w.item_name,
+      parentItemId: w.parent_item_id,
+      rarity: w.rarity as Relic['rewards'][number]['rarity'],
+      chance: w.chance,
+    })),
+  };
 }

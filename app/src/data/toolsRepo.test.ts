@@ -1,5 +1,5 @@
 import { openMemoryDb, openSampleDb } from '../test/sampleDb';
-import { findItemsByName } from './toolsRepo';
+import { findItemsByName, findRelicsForPart, getRelic } from './toolsRepo';
 
 describe('findItemsByName', () => {
   const db = openSampleDb();
@@ -41,5 +41,83 @@ describe('findItemsByName', () => {
                ('2','g','c','Other','T',NULL,NULL,NULL,NULL,'[]','{}');`);
     expect((await findItemsByName(mem, '100%')).map((i) => i.name)).toEqual(['100% Pure']);
     mem.close();
+  });
+});
+
+describe('relic queries', () => {
+  const db = openMemoryDb(`
+    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1), ('Lith B2','warframe','Lith B2','Lith',0);
+    INSERT INTO relic_rewards VALUES
+      ('Axi A1','intact','Braton Prime Barrel','/bp','Uncommon',11),
+      ('Axi A1','radiant','Braton Prime Barrel','/bp','Uncommon',20),
+      ('Axi A1','intact','Forma Blueprint','',        'Common',25.33),
+      ('Axi A1','radiant','Forma Blueprint','',       'Common',16.67),
+      ('Axi A1','intact','Soma Prime Stock','/sp','Rare',2),
+      ('Axi A1','radiant','Soma Prime Stock','/sp','Rare',10),
+      ('Lith B2','intact','Braton Prime Barrel','/bp','Common',25.33),
+      ('Lith B2','radiant','Braton Prime Barrel','/bp','Common',16.67),
+      ('Lith B2','intact','Soma Prime Receiver','/sp','Rare',2);
+    UPDATE relic_rewards SET parent_item_id = NULL WHERE parent_item_id = '';
+  `);
+  afterAll(() => db.close());
+
+  it('finds every relic that drops a part, best chance first, with the vaulted flag', async () => {
+    const hits = await findRelicsForPart(db, 'Braton Prime Barrel', 'intact');
+    expect(hits).toEqual([
+      {
+        relicId: 'Lith B2',
+        name: 'Lith B2',
+        era: 'Lith',
+        vaulted: false,
+        itemName: 'Braton Prime Barrel',
+        rarity: 'Common',
+        chance: 25.33,
+      },
+      {
+        relicId: 'Axi A1',
+        name: 'Axi A1',
+        era: 'Axi',
+        vaulted: true,
+        itemName: 'Braton Prime Barrel',
+        rarity: 'Uncommon',
+        chance: 11,
+      },
+    ]);
+  });
+
+  it('uses the chance of the chosen refinement', async () => {
+    const intact = await findRelicsForPart(db, 'Braton Prime Barrel', 'intact');
+    const radiant = await findRelicsForPart(db, 'Braton Prime Barrel', 'radiant');
+    const axi = (hits: typeof intact) => hits.find((h) => h.relicId === 'Axi A1')!.chance;
+    expect([axi(intact), axi(radiant)]).toEqual([11, 20]);
+    expect(radiant[0]!.relicId).toBe('Axi A1'); // 20% now beats 16.67%
+  });
+
+  it('matches every part whose name contains the text', async () => {
+    const hits = await findRelicsForPart(db, 'Soma Prime', 'intact');
+    expect(hits.map((h) => h.itemName).sort()).toEqual(['Soma Prime Receiver', 'Soma Prime Stock']);
+  });
+
+  it('returns nothing for unknown, empty or wildcard text', async () => {
+    expect(await findRelicsForPart(db, 'Nothing Prime', 'intact')).toEqual([]);
+    expect(await findRelicsForPart(db, '  ', 'intact')).toEqual([]);
+    expect(await findRelicsForPart(db, '%', 'intact')).toEqual([]);
+  });
+
+  it('gets the rewards of one relic at one refinement, rarest last', async () => {
+    const relic = (await getRelic(db, 'Axi A1', 'radiant'))!;
+    expect(relic).toMatchObject({ id: 'Axi A1', era: 'Axi', vaulted: true });
+    expect(relic.rewards.map((r) => [r.itemName, r.rarity, r.chance])).toEqual([
+      ['Forma Blueprint', 'Common', 16.67],
+      ['Braton Prime Barrel', 'Uncommon', 20],
+      ['Soma Prime Stock', 'Rare', 10],
+    ]);
+    expect(relic.rewards.every((r) => r.refinement === 'radiant')).toBe(true);
+    expect(relic.rewards[0]!.parentItemId).toBeNull();
+    expect(relic.rewards[1]!.parentItemId).toBe('/bp');
+  });
+
+  it('returns null for an unknown relic', async () => {
+    expect(await getRelic(db, 'Nope', 'intact')).toBeNull();
   });
 });
