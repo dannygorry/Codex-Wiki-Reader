@@ -204,6 +204,22 @@ describe('modToSourceItem', () => {
     expect(s.wikiTitle).toBe('Plain Mod');
   });
 
+  it('skips internal records that are not real mods', () => {
+    for (const name of ['Spidersetmod', 'Sampleantiqueupgrade']) {
+      expect(
+        modToSourceItem({ uniqueName: '/z', name, type: 'Warframe Mod', category: 'Mods' }),
+      ).toBeNull();
+    }
+    expect(
+      modToSourceItem({
+        uniqueName: '/z',
+        name: 'Soaring Strike',
+        type: 'Warframe Mod',
+        category: 'Mods',
+      }),
+    ).not.toBeNull();
+  });
+
   it('skips rivens, Peculiar mods and focus ways', () => {
     for (const type of ['Melee Riven Mod', 'Peculiar Mod', 'Focus Way']) {
       expect(modToSourceItem({ uniqueName: '/y', name: 'N', type, category: 'Mods' })).toBeNull();

@@ -92,10 +92,13 @@ export interface WfcdMod {
 /** Rivens are rolled per player, Peculiar mods are cosmetic, Focus Ways are not mods. */
 const SKIPPED_MOD_TYPES = /Riven|Peculiar|Focus Way/;
 
+/** Internal records with no wiki page and no use in a build ("Spidersetmod", "Sampleantiqueupgrade"). */
+const INTERNAL_MOD_NAME = /^[A-Za-z]+(setmod|upgrade)$/;
+
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function modToSourceItem(raw: WfcdMod): SourceItem | null {
-  if (SKIPPED_MOD_TYPES.test(raw.type ?? '')) return null;
+  if (SKIPPED_MOD_TYPES.test(raw.type ?? '') || INTERNAL_MOD_NAME.test(raw.name)) return null;
   const levels = (raw.levelStats ?? []).map((l) => l.stats ?? []);
   const facts: [string, string | undefined][] = [
     ['Polarity', raw.polarity ? capitalized(raw.polarity) : undefined],

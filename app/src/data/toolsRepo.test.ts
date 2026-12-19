@@ -241,6 +241,7 @@ describe('findModsFor', () => {
     ['/primary', 'Generic Primary', 'Primary Mod', 'PRIMARY'],
     ['/sniper', 'Sniper Mod', 'Primary Mod', 'Sniper'],
     ['/brat', 'Braton Special', 'Primary Mod', 'Braton'],
+    ['/aura', 'Steel Charge', 'Aura Mod', 'AURA'],
   ];
   const db = openMemoryDb(`
     INSERT INTO categories VALUES ('mods','warframe','Mods','gear',7,0), ('primary','warframe','Primary','gear',1,1);
@@ -275,6 +276,14 @@ describe('findModsFor', () => {
   it('lists Warframe mods for a Warframe', async () => {
     const out = await findModsFor(db, item('Excalibur', 'Warframe', 'warframes'), '');
     expect(names(out)).toEqual(['Steel Fiber', 'Vitality']);
+  });
+
+  it('lists auras only when asked, and only for a Warframe', async () => {
+    const frame = item('Excalibur', 'Warframe', 'warframes');
+    expect(names(await findModsFor(db, frame, '', 30, true))).toEqual(['Steel Charge']);
+    expect(await findModsFor(db, item('Braton Prime', 'Rifle', 'primary'), '', 30, true)).toEqual(
+      [],
+    );
   });
 
   it('lists pistol and melee mods for those weapons', async () => {

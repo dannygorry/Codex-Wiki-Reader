@@ -165,9 +165,12 @@ export async function findDropSources(db: Db, itemName: string): Promise<DropSou
 const words = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
 
 /** Whether a mod's `compatName` ("Rifle", "WARFRAME", "Braton", ...) fits an item. */
-function fits(compat: string, item: Item): boolean {
+function fits(compat: string, item: Item, aura: boolean): boolean {
   const c = compat.trim().toLowerCase();
   if (!c) return false;
+  // Auras have their own slot, on Warframes only.
+  if (c === 'aura') return aura && item.categoryId === 'warframes';
+  if (aura) return false;
   if (c === 'warframe') return item.categoryId === 'warframes';
   if (c === 'primary') return item.categoryId === 'primary';
   if (c === 'secondary') return item.categoryId === 'secondary';
@@ -180,8 +183,15 @@ function fits(compat: string, item: Item): boolean {
  * Mods (category "mods") that fit an item, optionally with `text` in the name.
  * A mod fits when its `compatName` is in the item's name ("Braton" fits Braton Prime), its type
  * ("Rifle", "Pistol", "Melee"), or its slot ("PRIMARY", "SECONDARY", "WARFRAME").
+ * `aura` asks for the aura mods of a Warframe instead of the normal ones.
  */
-export async function findModsFor(db: Db, item: Item, text: string, limit = 30): Promise<Item[]> {
+export async function findModsFor(
+  db: Db,
+  item: Item,
+  text: string,
+  limit = 30,
+  aura = false,
+): Promise<Item[]> {
   const needle = text.trim();
   if (text && !needle) return [];
   const rows = await db.getAllAsync<ItemRow>(
@@ -192,7 +202,7 @@ export async function findModsFor(db: Db, item: Item, text: string, limit = 30):
   const out: Item[] = [];
   for (const row of rows) {
     const mod = toItem(row);
-    if (fits(String(mod.stats.compatName ?? ''), item)) out.push(mod);
+    if (fits(String(mod.stats.compatName ?? ''), item, aura)) out.push(mod);
     if (out.length >= limit) break;
   }
   return out;
