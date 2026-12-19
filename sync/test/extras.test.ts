@@ -58,6 +58,30 @@ describe('relicsFromWfcd', () => {
     ]);
   });
 
+  it('takes the rarity from the intact chance, since WFCD calls common parts Uncommon', () => {
+    const [r] = relicsFromWfcd(
+      [
+        relic('Axi A1 Intact', [
+          reward('Forma Blueprint', 'Uncommon', 25.33),
+          reward('Braton Prime Barrel', 'Uncommon', 11),
+          reward('Soma Prime Stock', 'Rare', 2),
+        ]),
+        relic('Axi A1 Radiant', [
+          reward('Forma Blueprint', 'Uncommon', 16.67),
+          reward('Braton Prime Barrel', 'Uncommon', 20),
+          reward('Soma Prime Stock', 'Rare', 10),
+        ]),
+      ],
+      items,
+    );
+    const radiant = r!.rewards.filter((w) => w.refinement === 'radiant');
+    expect(radiant.map((w) => [w.itemName, w.rarity])).toEqual([
+      ['Forma Blueprint', 'Common'],
+      ['Braton Prime Barrel', 'Uncommon'],
+      ['Soma Prime Stock', 'Rare'],
+    ]);
+  });
+
   it('links a part to the longest matching Prime item, and Forma to none', () => {
     const [r] = relicsFromWfcd(
       [

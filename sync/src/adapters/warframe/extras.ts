@@ -27,12 +27,28 @@ function primeParentFinder(items: Item[]): (partName: string) => string | null {
 }
 
 /**
+ * WFCD labels the common rewards "Uncommon". A relic always has three common parts (25.33% intact),
+ * two uncommon (11%) and one rare (2%), so the rarity comes from the intact chance.
+ */
+const intactRarity = (chance: number): RelicReward['rarity'] =>
+  chance >= 20 ? 'Common' : chance >= 5 ? 'Uncommon' : 'Rare';
+
+/**
  * Turns WFCD's one-record-per-refinement relics into one relic each, with its
  * rewards at every refinement. Records that are not relics of a known refinement are skipped.
  */
 export function relicsFromWfcd(raw: WfcdRelic[], items: Item[]): Relic[] {
   const parentOf = primeParentFinder(items);
   const byId = new Map<string, Relic>();
+  const rarityOf = new Map<string, RelicReward['rarity']>();
+  for (const entry of raw) {
+    if (!entry.name.endsWith(' Intact')) continue;
+    for (const r of entry.rewards ?? [])
+      rarityOf.set(
+        `${entry.name.slice(0, -' Intact'.length)}|${r.item.name}`,
+        intactRarity(r.chance),
+      );
+  }
   for (const entry of raw) {
     const suffix = REFINEMENT_SUFFIX.exec(entry.name);
     if (!suffix) continue;
@@ -62,7 +78,7 @@ export function relicsFromWfcd(raw: WfcdRelic[], items: Item[]): Relic[] {
         refinement,
         itemName: r.item.name,
         parentItemId: parentOf(r.item.name),
-        rarity: r.rarity as RelicReward['rarity'],
+        rarity: rarityOf.get(`${id}|${r.item.name}`) ?? (r.rarity as RelicReward['rarity']),
         chance: r.chance,
       };
       relic.rewards.push(reward);
