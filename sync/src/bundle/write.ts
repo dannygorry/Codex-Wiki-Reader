@@ -100,6 +100,25 @@ export function writeBundle(file: string, result: SyncResult, opts: WriteBundleO
         );
       }
 
+      const relic = db.prepare(
+        'INSERT INTO relics (id, game_id, name, era, vaulted) VALUES (?, ?, ?, ?, ?)',
+      );
+      const reward = db.prepare(
+        `INSERT INTO relic_rewards (relic_id, refinement, item_name, parent_item_id, rarity, chance)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      );
+      for (const r of result.relics) {
+        relic.run(r.id, r.gameId, r.name, r.era, r.vaulted ? 1 : 0);
+        for (const w of r.rewards)
+          reward.run(w.relicId, w.refinement, w.itemName, w.parentItemId, w.rarity, w.chance);
+      }
+
+      const drop = db.prepare(
+        'INSERT INTO drop_sources (game_id, item_name, source, rarity, chance) VALUES (?, ?, ?, ?, ?)',
+      );
+      for (const d of result.dropSources)
+        drop.run(d.gameId, d.itemName, d.source, d.rarity, d.chance);
+
       const search = db.prepare(
         'INSERT INTO search (article_id, item_id, title, body) VALUES (?, ?, ?, ?)',
       );

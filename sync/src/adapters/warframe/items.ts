@@ -110,6 +110,12 @@ function scalarStats(raw: WfcdItem): Item['stats'] {
       out[k] = v as string | number | boolean;
     }
   }
+  // WFCD keeps the damage types in a nested object; flatten the non-zero ones for comparing.
+  if (raw.damage && typeof raw.damage === 'object') {
+    for (const [type, v] of Object.entries(raw.damage)) {
+      if (typeof v === 'number' && v !== 0) out[`damage.${type}`] = v;
+    }
+  }
   return out;
 }
 

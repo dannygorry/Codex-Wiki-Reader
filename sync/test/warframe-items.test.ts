@@ -39,6 +39,41 @@ describe('Warframe item mapping', () => {
     ).toBeNull();
   });
 
+  it('keeps each non-zero damage type as damage.<type> in stats', () => {
+    const { item } = toSourceItem(
+      {
+        uniqueName: '/w',
+        name: 'Braton',
+        masterable: true,
+        category: 'Primary',
+        totalDamage: 34,
+        damage: { slash: 21, puncture: 12.25, impact: 1.75, heat: 0 },
+      },
+      'warframe',
+    )!;
+    expect(item.stats).toMatchObject({
+      'damage.slash': 21,
+      'damage.puncture': 12.25,
+      'damage.impact': 1.75,
+    });
+    expect(item.stats).not.toHaveProperty('damage.heat');
+    expect(item.stats).not.toHaveProperty('damage');
+  });
+
+  it('ignores a damage object that holds anything but numbers', () => {
+    const { item } = toSourceItem(
+      {
+        uniqueName: '/w',
+        name: 'X',
+        masterable: true,
+        category: 'Primary',
+        damage: { slash: 'many', blast: null, cold: 5 },
+      },
+      'warframe',
+    )!;
+    expect(Object.keys(item.stats).filter((k) => k.startsWith('damage.'))).toEqual(['damage.cold']);
+  });
+
   it('reads wiki titles from WFCD URLs', () => {
     expect(titleFromWikiUrl('https://wiki.warframe.com/w/Excalibur%2FPrime')).toBe(
       'Excalibur/Prime',

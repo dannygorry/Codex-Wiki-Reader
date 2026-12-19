@@ -1,7 +1,7 @@
 import type { Item } from '@codex/shared';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { itemHref } from '../navigation';
 import { colors, fonts, radius, space } from '../theme';
 import { PressableLink } from './PressableLink';
@@ -14,6 +14,7 @@ export function ItemRow({
   imagesEnabled = true,
   meta,
   below,
+  onPress,
 }: {
   gameId: string;
   item: Item;
@@ -22,9 +23,11 @@ export function ItemRow({
   meta?: string;
   /** Extra content under the meta line, e.g. a search snippet. */
   below?: ReactNode;
+  /** Picks the item instead of opening it, e.g. in a tool. */
+  onPress?: (item: Item) => void;
 }) {
-  return (
-    <PressableLink href={itemHref(gameId, item.id)} style={styles.row} pressedOpacity={0.6}>
+  const content = (
+    <>
       <View style={styles.thumb}>
         {imagesEnabled && item.imageUrl ? (
           <Image
@@ -50,6 +53,15 @@ export function ItemRow({
         {below}
       </View>
       <RankBadge maxRank={item.maxRank} />
+    </>
+  );
+  return onPress ? (
+    <Pressable style={styles.row} onPress={() => onPress(item)} accessibilityRole="button">
+      {content}
+    </Pressable>
+  ) : (
+    <PressableLink href={itemHref(gameId, item.id)} style={styles.row} pressedOpacity={0.6}>
+      {content}
     </PressableLink>
   );
 }

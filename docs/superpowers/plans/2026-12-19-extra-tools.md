@@ -76,7 +76,7 @@ Parts can ship separately: Tasks 1–5 are the foundation; each of Parts B–E (
 **Files:** none.
 
 - [x] **Step 1: Ask the user to approve these bundle schema objects, with the reason for each.** Wait for a clear yes. Do not write schema code before it.
-  - `relics (id TEXT PK, game_id TEXT, name TEXT, era TEXT, vaulted INTEGER)`: one row per relic (846), so the finder can list and show relics. `id` is the name without refinement, e.g. "Axi A1".
+  - `relics (id TEXT PK, game_id TEXT, name TEXT, era TEXT, vaulted INTEGER)`: one row per relic (839), so the finder can list and show relics. `id` is the name without refinement, e.g. "Axi A1".
   - `relic_rewards (relic_id TEXT REFERENCES relics(id), refinement TEXT, item_name TEXT, parent_item_id TEXT NULL, rarity TEXT, chance REAL, PK(relic_id, refinement, item_name))` plus indexes on `item_name` and `parent_item_id`: which relics drop a part and at what chance, which differs per refinement. `parent_item_id` is the Prime item the part belongs to (e.g. Braton Prime for "Braton Prime Barrel"), null for Forma.
   - `drop_sources (game_id TEXT, item_name TEXT, source TEXT, rarity TEXT NULL, chance REAL NULL)` plus an index on `item_name COLLATE NOCASE`: where mods and resources drop, for the farm guide.
   - `BUNDLE_SCHEMA_VERSION` 1 → 2. A bundle downloaded for the old app would be refused with the existing "does not match" message; `latest.db.gz` must be republished (Task 13).
@@ -126,7 +126,7 @@ Parts can ship separately: Tasks 1–5 are the foundation; each of Parts B–E (
   - `vaulted` is true when any entry of the relic is vaulted.
 - [ ] **Step 2: Run** `pnpm --filter @codex/sync test` — expect FAIL.
 - [ ] **Step 3: Implement** `relicsFromWfcd`. Match a part to its parent by the longest item name that is a prefix of the part name followed by a space (so "Braton Prime Barrel" maps to "Braton Prime", not "Braton"). Wire it into `warframeAdapter.loadExtras` using `new Items({ category: ['Relics'] })`, and call `loadExtras` in `runSync` (skipped when `only` is set).
-- [ ] **Step 4: Run** tests and typecheck — expect PASS. Then check the real data once: run `relicsFromWfcd` over the real package in a scratch script (delete it afterwards) and confirm 846 relics, and that at least 95% of rewards named "* Prime *" have a parent. Record the numbers in the commit message.
+- [ ] **Step 4: Run** tests and typecheck — expect PASS. Then check the real data once: run `relicsFromWfcd` over the real package in a scratch script (delete it afterwards) and confirm 839 relics, and that at least 95% of rewards named "* Prime *" have a parent. Record the numbers in the commit message.
 - [ ] **Step 5: Commit** "Sync relics and relic rewards".
 
 ### Task 4: Mods and drop sources in sync

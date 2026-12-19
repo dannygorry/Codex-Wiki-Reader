@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { ArticleView } from '../../../../components/ArticleView';
@@ -10,7 +10,7 @@ import { getArticle, getItem } from '../../../../data/repo';
 import { useQuery } from '../../../../data/useQuery';
 import { useUserData } from '../../../../data/UserDataProvider';
 import { recordRead } from '../../../../data/userRepo';
-import { decodeId } from '../../../../navigation';
+import { decodeId, toolHref } from '../../../../navigation';
 import { colors } from '../../../../theme';
 
 export default function ItemScreen() {
@@ -36,8 +36,29 @@ export default function ItemScreen() {
       db={loaded.db}
       article={article}
       item={item}
-      actions={<SaveAndTrack gameId={gameId} itemId={item.id} />}
+      actions={
+        <>
+          <CompareButton gameId={gameId} itemId={item.id} />
+          <SaveAndTrack gameId={gameId} itemId={item.id} />
+        </>
+      }
     />
+  );
+}
+
+/** Opens the Compare tool with this item already chosen. */
+function CompareButton({ gameId, itemId }: { gameId: string; itemId: string }) {
+  const router = useRouter();
+  return (
+    <Pressable
+      onPress={() => router.push(toolHref(gameId, 'compare', { a: itemId }))}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Compare with another item"
+      style={styles.saveButton}
+    >
+      <Ionicons name="git-compare-outline" size={20} color={colors.accent} />
+    </Pressable>
   );
 }
 

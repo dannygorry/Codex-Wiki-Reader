@@ -1,6 +1,15 @@
-import type { Article, ArticleTab, Category, Game, Item, Section } from '@codex/shared';
+import type {
+  Article,
+  ArticleTab,
+  Category,
+  DropSource,
+  Game,
+  Item,
+  Relic,
+  Section,
+} from '@codex/shared';
 import { wikiPageUrl } from '@codex/shared';
-import type { GameAdapter, LoadItemsOptions } from './adapters/types';
+import type { AdapterExtras, GameAdapter, LoadItemsOptions } from './adapters/types';
 import { cleanArticleHtml, splitOffSections } from './html/clean';
 import { canonicalizeLinks, linkedTitles } from './links';
 import type { WikiClient } from './wiki/client';
@@ -30,6 +39,10 @@ export interface SyncResult {
   items: Item[];
   articles: Article[];
   searchDocs: SearchDoc[];
+  /** Relics and the parts they drop, for the relic tools. */
+  relics: Relic[];
+  /** Where mods and resources drop, for the farm guide. */
+  dropSources: DropSource[];
   /** Items to feature on the hub, in the adapter's order. */
   featuredItemIds: string[];
   /** Highest wiki revision in the result: where change fetching will start. */
@@ -45,6 +58,8 @@ export interface RunSyncOptions extends LoadItemsOptions {
 
 /** Linked pages that fail one after another mean the wiki or network is down. */
 const MAX_CONSECUTIVE_LINK_FAILURES = 25;
+
+const NO_EXTRAS: AdapterExtras = { relics: [], dropSources: [] };
 
 interface PageContent {
   title: string;
@@ -225,6 +240,9 @@ export async function runSync(
     });
   });
 
+  // 4b. Relics and drop tables, from the same item source (not for partial runs).
+  const extras = !opts.only && adapter.loadExtras ? await adapter.loadExtras(items) : NO_EXTRAS;
+
   const report: SyncReport = {
     itemCount: items.length,
     articleCount: articles.length,
@@ -249,6 +267,7 @@ export async function runSync(
     items,
     articles: [...articles, ...linkedArticles],
     searchDocs,
+    ...extras,
     featuredItemIds,
     maxRevisionId,
     report,

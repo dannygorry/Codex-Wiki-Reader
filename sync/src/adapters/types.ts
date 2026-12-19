@@ -1,4 +1,4 @@
-import type { Category, Game, Item } from '@codex/shared';
+import type { Category, DropSource, Game, Item, Relic } from '@codex/shared';
 import type { CleanOptions } from '../html/clean';
 
 /** One tab on the Article screen, and where its content comes from. */
@@ -21,6 +21,12 @@ export interface SourceItem {
   wikiTitle: string | null;
 }
 
+/** Data besides items and articles, read from the game's item source. */
+export interface AdapterExtras {
+  relics: Relic[];
+  dropSources: DropSource[];
+}
+
 export interface LoadItemsOptions {
   /** Only load items with these names (used for fixtures and the sample bundle). */
   only?: string[];
@@ -36,6 +42,8 @@ export interface GameAdapter {
   /** Short description of the item data source, stored in the bundle's meta. */
   itemSource: string;
   loadItems(opts?: LoadItemsOptions): Promise<SourceItem[]>;
+  /** Relics and drop tables. Called with the finished items; skipped for partial (`only`) runs. */
+  loadExtras?(items: Item[]): Promise<AdapterExtras>;
   tabs: TabSpec[];
   /** HTML cleanup rules for this wiki (baseUrl comes from game.wikiBaseUrl). */
   clean: Omit<CleanOptions, 'baseUrl'>;
