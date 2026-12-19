@@ -2,7 +2,14 @@ import Items from '@wfcd/items';
 import { createRequire } from 'node:module';
 import type { GameAdapter, LoadItemsOptions, SourceItem } from '../types';
 import { warframeCategories } from './categories';
-import { relicsFromWfcd, type WfcdRelic } from './extras';
+import {
+  dropSourcesFrom,
+  modsByName,
+  modToSourceItem,
+  relicsFromWfcd,
+  type WfcdMod,
+  type WfcdRelic,
+} from './extras';
 import { toSourceItem, type WfcdItem } from './items';
 
 const require = createRequire(import.meta.url);
@@ -41,13 +48,17 @@ export const warframeAdapter: GameAdapter = {
         'SentinelWeapons',
       ],
     }) as unknown as WfcdItem[];
+    const mods = modsByName([...new Items({ category: ['Mods'] })] as unknown as WfcdMod[]);
     const only = opts.only ? new Set(opts.only) : null;
     const seen = new Set<string>();
     const out: SourceItem[] = [];
-    for (const r of raw) {
+    for (const r of [...raw, ...mods]) {
       if (only && !only.has(r.name)) continue;
       if (seen.has(r.uniqueName)) continue;
-      const s = toSourceItem(r, 'warframe');
+      const s =
+        r.category === 'Mods'
+          ? modToSourceItem(r as WfcdMod)
+          : toSourceItem(r as WfcdItem, 'warframe');
       if (!s) continue;
       seen.add(r.uniqueName);
       out.push(s);
@@ -57,7 +68,18 @@ export const warframeAdapter: GameAdapter = {
 
   async loadExtras(items) {
     const relics = new Items({ category: ['Relics'] }) as unknown as WfcdRelic[];
-    return { relics: relicsFromWfcd(relics, items), dropSources: [] };
+    // Resources are in "Resources" and, for the basic ones (Ferrite), "Misc".
+    const farmable = [
+      ...new Items({ category: ['Mods', 'Resources', 'Misc'] }),
+    ] as unknown as WfcdMod[];
+    const dropSources = dropSourcesFrom(
+      [
+        ...modsByName(farmable.filter((r) => r.category === 'Mods')),
+        ...farmable.filter((r) => r.category !== 'Mods'),
+      ],
+      'warframe',
+    );
+    return { relics: relicsFromWfcd(relics, items), dropSources };
   },
 
   // No Builds tab: the wiki's /Maximization pages are calculators that need its JavaScript.

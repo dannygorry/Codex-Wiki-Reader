@@ -10,6 +10,7 @@ const defs: [id: string, name: string][] = [
   ['arch-gun', 'Arch-Guns'],
   ['arch-melee', 'Arch-Melee'],
   ['companion-weapons', 'Companion Weapons'],
+  ['mods', 'Mods'],
 ];
 
 export const warframeCategories: Category[] = defs.map(([id, name], sortOrder) => ({
@@ -18,5 +19,5 @@ export const warframeCategories: Category[] = defs.map(([id, name], sortOrder) =
   name,
   group: 'gear',
   sortOrder,
-  masterable: true,
+  masterable: id !== 'mods',
 }));

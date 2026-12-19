@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@codex/shared';
-import { relicsFromWfcd, type WfcdRelic } from '../src/adapters/warframe/extras';
+import {
+  dropSourcesFrom,
+  modsByName,
+  modToSourceItem,
+  relicsFromWfcd,
+  type WfcdMod,
+  type WfcdRelic,
+} from '../src/adapters/warframe/extras';
 
 const item = (id: string, name: string): Item => ({
   id,
@@ -125,5 +132,190 @@ describe('relicsFromWfcd', () => {
     expect(out.map((r) => r.id)).toEqual(['Axi A9', 'Axi A10']);
     expect(out[0]!.rewards).toEqual([]);
     expect(out[1]!.rewards).toHaveLength(1);
+  });
+});
+
+describe('modToSourceItem', () => {
+  const serration: WfcdMod = {
+    uniqueName: '/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod',
+    name: 'Serration',
+    type: 'Primary Mod',
+    category: 'Mods',
+    polarity: 'madurai',
+    rarity: 'Uncommon',
+    baseDrain: 4,
+    fusionLimit: 3,
+    compatName: 'Rifle',
+    wikiaUrl: 'https://wiki.warframe.com/w/Serration',
+    wikiaThumbnail: 'https://wiki.warframe.com/images/Serration.png',
+    levelStats: [
+      { stats: ['+15% Damage'] },
+      { stats: ['+30% Damage'] },
+      { stats: ['+45% Damage'] },
+      { stats: ['+60% Damage'] },
+    ],
+  };
+
+  it('turns a mod into an item in the mods category', () => {
+    const s = modToSourceItem(serration)!;
+    expect(s.item).toMatchObject({
+      id: serration.uniqueName,
+      gameId: 'warframe',
+      categoryId: 'mods',
+      name: 'Serration',
+      type: 'Primary Mod',
+      maxRank: 3,
+      masteryReq: null,
+      imageUrl: 'https://wiki.warframe.com/images/Serration.png',
+    });
+    expect(s.wikiTitle).toBe('Serration');
+    expect(s.item.quickFacts).toEqual([
+      { label: 'Polarity', value: 'Madurai' },
+      { label: 'Drain', value: '4' },
+      { label: 'Rarity', value: 'Uncommon' },
+      { label: 'Compatible with', value: 'Rifle' },
+    ]);
+  });
+
+  it('keeps the level stats as a JSON string of one line list per rank', () => {
+    const { stats } = modToSourceItem(serration)!.item;
+    expect(typeof stats.levelStats).toBe('string');
+    const levels = JSON.parse(stats.levelStats as string) as string[][];
+    expect(levels).toHaveLength(4);
+    expect(levels[3]).toEqual(['+60% Damage']);
+    expect(stats).toMatchObject({
+      baseDrain: 4,
+      fusionLimit: 3,
+      polarity: 'madurai',
+      compatName: 'Rifle',
+    });
+  });
+
+  it('still makes an item for a mod with no level stats, drops or rank', () => {
+    const s = modToSourceItem({
+      uniqueName: '/x',
+      name: 'Plain Mod',
+      type: 'Warframe Mod',
+      category: 'Mods',
+    })!;
+    expect(s.item.maxRank).toBeNull();
+    expect(JSON.parse(s.item.stats.levelStats as string)).toEqual([]);
+    expect(s.item.quickFacts).toEqual([]);
+    expect(s.wikiTitle).toBe('Plain Mod');
+  });
+
+  it('skips rivens, Peculiar mods and focus ways', () => {
+    for (const type of ['Melee Riven Mod', 'Peculiar Mod', 'Focus Way']) {
+      expect(modToSourceItem({ uniqueName: '/y', name: 'N', type, category: 'Mods' })).toBeNull();
+    }
+  });
+});
+
+describe('modsByName', () => {
+  it('keeps the highest-rank record when WFCD lists a name twice', () => {
+    const beginner: WfcdMod = {
+      uniqueName: '/b',
+      name: 'Serration',
+      category: 'Mods',
+      fusionLimit: 3,
+    };
+    const real: WfcdMod = {
+      uniqueName: '/r',
+      name: 'Serration',
+      category: 'Mods',
+      fusionLimit: 10,
+    };
+    const other: WfcdMod = {
+      uniqueName: '/o',
+      name: 'Vitality',
+      category: 'Mods',
+      fusionLimit: 10,
+    };
+    expect(modsByName([beginner, real, other]).map((m) => m.uniqueName)).toEqual(['/r', '/o']);
+  });
+
+  it('breaks a tie on rank by the longer level list, then the first listed', () => {
+    const a: WfcdMod = { uniqueName: '/a', name: 'Adaptation', category: 'Mods', fusionLimit: 10 };
+    const b: WfcdMod = { ...a, uniqueName: '/b', levelStats: [{ stats: ['x'] }] };
+    expect(modsByName([a, b])[0]!.uniqueName).toBe('/b');
+    expect(modsByName([a, { ...a, uniqueName: '/c' }])[0]!.uniqueName).toBe('/a');
+  });
+});
+
+describe('dropSourcesFrom', () => {
+  it('reads location, rarity and chance, and keeps null when the record gives none', () => {
+    const out = dropSourcesFrom(
+      [
+        {
+          uniqueName: '/s',
+          name: 'Serration',
+          category: 'Mods',
+          drops: [
+            { location: 'Scorpion', type: 'Serration', chance: 0.22, rarity: 'Rare' },
+            { location: 'Lephantis', type: 'Serration' },
+          ],
+        },
+      ],
+      'warframe',
+    );
+    expect(out).toEqual([
+      {
+        gameId: 'warframe',
+        itemName: 'Serration',
+        source: 'Scorpion',
+        rarity: 'Rare',
+        chance: 0.22,
+      },
+      {
+        gameId: 'warframe',
+        itemName: 'Serration',
+        source: 'Lephantis',
+        rarity: null,
+        chance: null,
+      },
+    ]);
+  });
+
+  it('ignores drops of a different item whose name contains this one', () => {
+    const out = dropSourcesFrom(
+      [
+        {
+          uniqueName: '/s',
+          name: 'Serration',
+          category: 'Mods',
+          drops: [
+            { location: 'A', type: 'Spectral Serration', chance: 1, rarity: 'Rare' },
+            { location: 'B', type: 'Serration (Trinity)', chance: 2, rarity: 'Rare' },
+          ],
+        },
+      ],
+      'warframe',
+    );
+    expect(out.map((d) => d.source)).toEqual(['B']);
+  });
+
+  it('keeps a resource amount in the source, drops repeated rows, and handles no drops', () => {
+    const ferrite: WfcdMod = {
+      uniqueName: '/f',
+      name: 'Ferrite',
+      category: 'Misc',
+      drops: [
+        { location: 'Earth/Cervantes', type: '300X Ferrite', chance: 12.18, rarity: 'Uncommon' },
+        { location: 'Earth/Cervantes', type: '300X Ferrite', chance: 12.18, rarity: 'Uncommon' },
+        { location: 'Mars/Ara', type: 'Ferrite', chance: 5, rarity: 'Common' },
+      ],
+    };
+    const out = dropSourcesFrom(
+      [
+        ferrite,
+        { uniqueName: '/n', name: 'Neurodes', category: 'Misc', drops: [] },
+        { uniqueName: '/o', name: 'Orokin Cell', category: 'Misc' },
+      ],
+      'warframe',
+    );
+    expect(out.map((d) => [d.itemName, d.source])).toEqual([
+      ['Ferrite', 'Earth/Cervantes (300x)'],
+      ['Ferrite', 'Mars/Ara'],
+    ]);
   });
 });

@@ -1,4 +1,6 @@
-import type { Item, Refinement, Relic, RelicReward } from '@codex/shared';
+import type { DropSource, Item, QuickFact, Refinement, Relic, RelicReward } from '@codex/shared';
+import type { SourceItem } from '../types';
+import { titleFromWikiUrl } from './items';
 
 /** The subset of a @wfcd/items relic record that we read. One record per refinement level. */
 export interface WfcdRelic {
@@ -67,4 +69,115 @@ export function relicsFromWfcd(raw: WfcdRelic[], items: Item[]): Relic[] {
     }
   }
   return [...byId.values()];
+}
+
+/** The subset of a @wfcd/items mod, or of a resource with a drop list, that we read. */
+export interface WfcdMod {
+  uniqueName: string;
+  name: string;
+  type?: string;
+  category?: string;
+  polarity?: string;
+  rarity?: string;
+  baseDrain?: number;
+  fusionLimit?: number;
+  compatName?: string;
+  isAugment?: boolean;
+  wikiaUrl?: string;
+  wikiaThumbnail?: string;
+  levelStats?: { stats?: string[] }[];
+  drops?: { location: string; type: string; chance?: number; rarity?: string }[];
+}
+
+/** Rivens are rolled per player, Peculiar mods are cosmetic, Focus Ways are not mods. */
+const SKIPPED_MOD_TYPES = /Riven|Peculiar|Focus Way/;
+
+const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function modToSourceItem(raw: WfcdMod): SourceItem | null {
+  if (SKIPPED_MOD_TYPES.test(raw.type ?? '')) return null;
+  const levels = (raw.levelStats ?? []).map((l) => l.stats ?? []);
+  const facts: [string, string | undefined][] = [
+    ['Polarity', raw.polarity ? capitalized(raw.polarity) : undefined],
+    ['Drain', raw.baseDrain !== undefined ? String(raw.baseDrain) : undefined],
+    ['Rarity', raw.rarity],
+    ['Compatible with', raw.compatName],
+  ];
+  const quickFacts: QuickFact[] = facts
+    .filter((f): f is [string, string] => f[1] !== undefined)
+    .map(([label, value]) => ({ label, value }));
+  const stats: Item['stats'] = {
+    levelStats: JSON.stringify(levels),
+    isAugment: raw.isAugment === true,
+  };
+  if (raw.baseDrain !== undefined) stats.baseDrain = raw.baseDrain;
+  if (raw.fusionLimit !== undefined) stats.fusionLimit = raw.fusionLimit;
+  if (raw.polarity) stats.polarity = raw.polarity;
+  if (raw.compatName) stats.compatName = raw.compatName;
+  return {
+    item: {
+      id: raw.uniqueName,
+      gameId: 'warframe',
+      categoryId: 'mods',
+      name: raw.name,
+      type: raw.type ?? 'Mod',
+      masteryReq: null,
+      maxRank: raw.fusionLimit ?? null,
+      imageUrl: raw.wikiaThumbnail ?? null,
+      quickFacts,
+      stats,
+    },
+    wikiTitle: titleFromWikiUrl(raw.wikiaUrl) ?? raw.name,
+  };
+}
+
+/**
+ * WFCD lists some mods twice (a Flawed or Beginner version under the same name).
+ * Keeps the record with the highest rank, then the most level lines, then the first listed.
+ */
+export function modsByName(mods: WfcdMod[]): WfcdMod[] {
+  const best = new Map<string, WfcdMod>();
+  const score = (m: WfcdMod): [number, number] => [m.fusionLimit ?? -1, m.levelStats?.length ?? 0];
+  for (const m of mods) {
+    const cur = best.get(m.name);
+    if (!cur) {
+      best.set(m.name, m);
+      continue;
+    }
+    const [a, b] = [score(m), score(cur)];
+    if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) best.set(m.name, m);
+  }
+  return [...best.values()];
+}
+
+/** "300X Ferrite" → 300. */
+const amountOf = (dropType: string) => /^(\d+)X /i.exec(dropType)?.[1];
+
+/**
+ * Where each record drops. WFCD's drop list also holds drops of other items whose
+ * name contains this one ("Spectral Serration" under "Serration"), so only exact
+ * matches are kept: the name itself, "Name (Warframe)", or "300X Name" for resources.
+ */
+export function dropSourcesFrom(raw: WfcdMod[], gameId: string): DropSource[] {
+  const out: DropSource[] = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    for (const d of r.drops ?? []) {
+      const amount = amountOf(d.type);
+      const type = amount ? d.type.replace(/^\d+X /i, '') : d.type;
+      if (type !== r.name && !type.startsWith(`${r.name} (`)) continue;
+      const source = amount ? `${d.location} (${amount}x)` : d.location;
+      const key = `${r.name}|${source}|${d.rarity ?? ''}|${d.chance ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        gameId,
+        itemName: r.name,
+        source,
+        rarity: d.rarity ?? null,
+        chance: d.chance ?? null,
+      });
+    }
+  }
+  return out;
 }
