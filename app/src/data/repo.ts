@@ -173,11 +173,13 @@ export interface LinkTarget {
  * A title may also be a tab's sub-page ("Excalibur/Abilities"), which opens its article.
  */
 export async function findLinkTarget(db: Db, title: string): Promise<LinkTarget | null> {
+  // An article's own title wins over a sub-page title that is shown as a tab of another article.
   const article = await db.getFirstAsync<{ id: string }>(
-    `SELECT id FROM articles WHERE id = ?1
-     UNION ALL SELECT article_id FROM article_tabs WHERE source_title = ?1
-     LIMIT 1`,
-    [title],
+    `SELECT article_id AS id FROM (
+       SELECT id AS article_id, 0 AS rank FROM articles WHERE id = ?
+       UNION ALL SELECT article_id, 1 FROM article_tabs WHERE source_title = ?
+     ) ORDER BY rank LIMIT 1`,
+    [title, title],
   );
   if (!article) return null;
   const item = await db.getFirstAsync<{ id: string }>(

@@ -43,6 +43,9 @@ export interface RunSyncOptions extends LoadItemsOptions {
   followLinks?: boolean;
 }
 
+/** Linked pages that fail one after another mean the wiki or network is down. */
+const MAX_CONSECUTIVE_LINK_FAILURES = 25;
+
 interface PageContent {
   title: string;
   revisionId: number;
@@ -161,10 +164,14 @@ export async function runSync(
   // points at, shown on a single tab. Their own links are not followed.
   const linkedArticles: Article[] = [];
   const failedLinkedPages: string[] = [];
+  let consecutiveFailures = 0;
   if (opts.followLinks) {
     const lookup = await wiki.resolveTitles(linkedTitles(articles, game.wikiBaseUrl));
-    // A tab's sub-page is shown inside its article, so it is not a page of its own.
-    const have = new Set([...articles.map((a) => a.id), ...candidates]);
+    // A sub-page shown as a tab is part of its article, so it is not a page of its own.
+    const have = new Set([
+      ...articles.map((a) => a.id),
+      ...articles.flatMap((a) => a.tabs.map((t) => t.sourceTitle)),
+    ]);
     const pending = [...new Set([...lookup.values()].filter((t): t is string => !!t))]
       .filter((t) => !have.has(t))
       .sort();
@@ -173,12 +180,20 @@ export async function runSync(
       log(`[link ${n + 1}/${pending.length}] ${title}`);
       try {
         const page = await fetchPage(title, true);
+        consecutiveFailures = 0;
         if (!page || page.sections.length === 0) continue;
         maxRevisionId = Math.max(maxRevisionId, page.revisionId);
         linkedArticles.push(toArticle(title, page, [toTab('overview', 'Overview', 0, page)]));
       } catch (err) {
         failedLinkedPages.push(title);
         log(`  failed: ${(err as Error).message}`);
+        // A dead network would otherwise retry every remaining page in turn.
+        if (++consecutiveFailures >= MAX_CONSECUTIVE_LINK_FAILURES) {
+          throw new Error(
+            `Stopped after ${consecutiveFailures} linked pages in a row failed. Run again to resume from the cache.`,
+            { cause: err },
+          );
+        }
       }
     }
     canonicalizeLinks([...articles, ...linkedArticles], game.wikiBaseUrl, lookup);

@@ -16,10 +16,11 @@ export function wikiTitleFromUrl(href: string, wikiBaseUrl: string): string | nu
   const prefix = wikiBaseUrl.replace(/\/$/, '') + '/w/';
   if (!href.startsWith(prefix)) return null;
   const rest = href.slice(prefix.length).split('#')[0]!.split('?')[0]!;
-  if (!rest || rest.includes(':')) return null; // File:, Category:, Module: ...
+  let title: string;
   try {
-    return decodeURIComponent(rest).replace(/_/g, ' ');
+    title = decodeURIComponent(rest).replace(/_/g, ' ');
   } catch {
     return null;
   }
+  return title && !title.includes(':') ? title : null; // File:, Category:, Module: ...
 }

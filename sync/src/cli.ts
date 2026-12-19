@@ -57,6 +57,12 @@ async function main() {
   writeFileSync(join(dir, 'latest.db.gz'), gzipSync(readFileSync(file), { level: 9 }));
   console.log(`Wrote ${file} and latest.db.gz`);
 
+  if (result.report.failedLinkedPages.length) {
+    console.warn(
+      `${result.report.failedLinkedPages.length} linked pages could not be fetched, so their links open the wiki. Run again to retry them:`,
+    );
+    for (const t of result.report.failedLinkedPages) console.warn(`  - ${t}`);
+  }
   if (result.report.unmatched.length) {
     console.log(`Items without an article (${result.report.unmatched.length}):`);
     for (const u of result.report.unmatched) console.log(`  - ${u.name} (tried "${u.triedTitle}")`);

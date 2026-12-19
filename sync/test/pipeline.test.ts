@@ -191,8 +191,8 @@ describe('followLinks', () => {
     ],
   };
 
-  const wikiClient = () => {
-    const fetchImpl = vi.fn(async (url: string) => {
+  const serveWiki = async (url: string) => {
+    {
       const q = new URL(url).searchParams;
       if (q.get('action') === 'parse') {
         const title = redirects[q.get('page')!] ?? q.get('page')!;
@@ -219,7 +219,11 @@ describe('followLinks', () => {
       return new Response(
         JSON.stringify({ query: { normalized, redirects: redirectList, pages } }),
       );
-    });
+    }
+  };
+
+  const wikiClient = (handle: (url: string) => Promise<Response> = serveWiki) => {
+    const fetchImpl = vi.fn(handle);
     return new WikiClient({
       baseUrl: 'https://wiki.example.com',
       userAgent: 't',
@@ -244,6 +248,34 @@ describe('followLinks', () => {
   it('does not make a page of a tab sub-page', async () => {
     const res = await runSync(adapter, wikiClient(), { followLinks: true });
     expect(res.articles.some((a) => a.id === 'Foo/Extra')).toBe(false);
+  });
+
+  it('reports a linked page that fails to download and keeps going', async () => {
+    const fail = vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams;
+      if (q.get('action') === 'parse' && q.get('page') === 'Bar')
+        return new Response('', { status: 500 });
+      return serveWiki(url);
+    });
+    const res = await runSync(adapter, wikiClient(fail), { followLinks: true });
+    expect(res.report.failedLinkedPages).toEqual(['Bar']);
+    expect(res.report.linkedPageCount).toBe(0);
+    expect(res.articles.map((a) => a.id)).toEqual(['Foo']);
+  });
+
+  it('stops when many linked pages fail in a row', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `P${i}`);
+    bodies.Foo = `<div class="mw-parser-output"><p>${many.map((p) => `<a href="/w/${p}">${p}</a>`).join(' ')}</p></div>`;
+    for (const p of many) bodies[p] = `<div class="mw-parser-output"><p>${p}</p></div>`;
+    const fail = vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams;
+      if (q.get('action') === 'parse' && q.get('page')!.startsWith('P'))
+        return new Response('', { status: 500 });
+      return serveWiki(url);
+    });
+    await expect(runSync(adapter, wikiClient(fail), { followLinks: true })).rejects.toThrow(
+      'Stopped after 25 linked pages',
+    );
   });
 
   it('syncs no linked pages by default', async () => {

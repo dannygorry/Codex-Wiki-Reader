@@ -34,5 +34,6 @@ describe('wikiTitleFromUrl', () => {
   it('ignores other sites and special pages', () => {
     expect(wikiTitleFromUrl('https://en.wikipedia.org/wiki/Excalibur', base)).toBeNull();
     expect(wikiTitleFromUrl('https://wiki.warframe.com/w/File:X.png', base)).toBeNull();
+    expect(wikiTitleFromUrl('https://wiki.warframe.com/w/Category%3AFoo', base)).toBeNull();
   });
 });
