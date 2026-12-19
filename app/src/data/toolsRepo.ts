@@ -161,3 +161,39 @@ export async function findDropSources(db: Db, itemName: string): Promise<DropSou
     chance: r.chance,
   }));
 }
+
+const words = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Whether a mod's `compatName` ("Rifle", "WARFRAME", "Braton", ...) fits an item. */
+function fits(compat: string, item: Item): boolean {
+  const c = compat.trim().toLowerCase();
+  if (!c) return false;
+  if (c === 'warframe') return item.categoryId === 'warframes';
+  if (c === 'primary') return item.categoryId === 'primary';
+  if (c === 'secondary') return item.categoryId === 'secondary';
+  // "Braton" fits Braton Prime; "Rifle" fits an Assault Rifle and a Sniper Rifle.
+  const own = [...words(item.name), ...words(item.type)];
+  return words(c).every((w) => own.includes(w));
+}
+
+/**
+ * Mods (category "mods") that fit an item, optionally with `text` in the name.
+ * A mod fits when its `compatName` is in the item's name ("Braton" fits Braton Prime), its type
+ * ("Rifle", "Pistol", "Melee"), or its slot ("PRIMARY", "SECONDARY", "WARFRAME").
+ */
+export async function findModsFor(db: Db, item: Item, text: string, limit = 30): Promise<Item[]> {
+  const needle = text.trim();
+  if (text && !needle) return [];
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT * FROM items WHERE category_id = 'mods' AND name LIKE ? ESCAPE '\\'
+     ORDER BY name COLLATE NOCASE`,
+    [`%${escapeLike(needle)}%`],
+  );
+  const out: Item[] = [];
+  for (const row of rows) {
+    const mod = toItem(row);
+    if (fits(String(mod.stats.compatName ?? ''), item)) out.push(mod);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

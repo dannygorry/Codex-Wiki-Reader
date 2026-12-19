@@ -1,7 +1,9 @@
+import type { Item } from '@codex/shared';
 import { openMemoryDb, openSampleDb } from '../test/sampleDb';
 import {
   findDropSources,
   findItemsByName,
+  findModsFor,
   findRelicsForPart,
   getRelic,
   getRelicHitsForItems,
@@ -222,5 +224,81 @@ describe('farm queries', () => {
     expect(await searchFarmable(db, 'r', 1)).toHaveLength(1);
     expect(await searchFarmable(db, ' ')).toEqual([]);
     expect(await searchFarmable(db, '%')).toEqual([]);
+  });
+});
+
+describe('findModsFor', () => {
+  const statsOf = (compat: string) => JSON.stringify({ compatName: compat, levelStats: '[]' });
+  const mods = [
+    ['/serration', 'Serration', 'Primary Mod', 'Rifle'],
+    ['/split', 'Split Chamber', 'Primary Mod', 'Rifle'],
+    ['/point', 'Point Strike', 'Secondary Mod', 'Pistol'],
+    ['/hornet', 'Hornet Strike', 'Secondary Mod', 'Pistol'],
+    ['/shotgun', "Hell's Chamber", 'Shotgun Mod', 'Shotgun'],
+    ['/vitality', 'Vitality', 'Warframe Mod', 'WARFRAME'],
+    ['/steel', 'Steel Fiber', 'Warframe Mod', 'WARFRAME'],
+    ['/pressure', 'Pressure Point', 'Melee Mod', 'Melee'],
+    ['/primary', 'Generic Primary', 'Primary Mod', 'PRIMARY'],
+    ['/sniper', 'Sniper Mod', 'Primary Mod', 'Sniper'],
+    ['/brat', 'Braton Special', 'Primary Mod', 'Braton'],
+  ];
+  const db = openMemoryDb(`
+    INSERT INTO categories VALUES ('mods','warframe','Mods','gear',7,0), ('primary','warframe','Primary','gear',1,1);
+    INSERT INTO items (id,game_id,category_id,name,type,mastery_req,max_rank,image_url,article_id,quick_facts,stats)
+    VALUES ${mods
+      .map(
+        ([id, name, type, compat]) =>
+          `('${id}','warframe','mods','${name!.replace(/'/g, "''")}','${type}',NULL,10,NULL,NULL,'[]','${statsOf(compat!)}')`,
+      )
+      .join(',')},
+      ('/note','warframe','primary','Not A Mod','Rifle',NULL,30,NULL,NULL,'[]','{"compatName":"Rifle"}');
+  `);
+  afterAll(() => db.close());
+
+  const item = (name: string, type: string, categoryId: string): Item =>
+    ({
+      id: `/${name}`,
+      gameId: 'warframe',
+      categoryId,
+      name,
+      type,
+      quickFacts: [],
+      stats: {},
+    }) as unknown as Item;
+  const names = (items: Item[]) => items.map((i) => i.name).sort();
+
+  it('lists the mods that fit a rifle, and not melee or Warframe mods', async () => {
+    const out = await findModsFor(db, item('Braton Prime', 'Rifle', 'primary'), '');
+    expect(names(out)).toEqual(['Braton Special', 'Generic Primary', 'Serration', 'Split Chamber']);
+  });
+
+  it('lists Warframe mods for a Warframe', async () => {
+    const out = await findModsFor(db, item('Excalibur', 'Warframe', 'warframes'), '');
+    expect(names(out)).toEqual(['Steel Fiber', 'Vitality']);
+  });
+
+  it('lists pistol and melee mods for those weapons', async () => {
+    expect(names(await findModsFor(db, item('Lato', 'Pistol', 'secondary'), ''))).toEqual([
+      'Hornet Strike',
+      'Point Strike',
+    ]);
+    expect(names(await findModsFor(db, item('Skana', 'Melee', 'melee'), ''))).toEqual([
+      'Pressure Point',
+    ]);
+  });
+
+  it('matches a mod made for one weapon by its name, and a sniper mod by the weapon type', async () => {
+    const out = await findModsFor(db, item('Vectis', 'Sniper Rifle', 'primary'), '');
+    expect(names(out)).toEqual(['Generic Primary', 'Serration', 'Sniper Mod', 'Split Chamber']);
+  });
+
+  it('filters by name and respects the limit', async () => {
+    const rifle = item('Braton Prime', 'Rifle', 'primary');
+    expect(names(await findModsFor(db, rifle, 'ser'))).toEqual(['Serration']);
+    expect(await findModsFor(db, rifle, '', 2)).toHaveLength(2);
+  });
+
+  it('returns nothing for a wildcard-only filter', async () => {
+    expect(await findModsFor(db, item('Braton Prime', 'Rifle', 'primary'), '%')).toEqual([]);
   });
 });
