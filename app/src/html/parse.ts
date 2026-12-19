@@ -66,16 +66,3 @@ export function isBlock(node: HtmlNode): node is HtmlElement {
 export function isBlankText(node: HtmlNode): boolean {
   return node.type === 'text' && node.text.trim() === '';
 }
-
-/** "https://wiki.x.com/w/Excalibur/Abilities#Passive" → "Excalibur/Abilities" for links on that wiki. */
-export function wikiTitleFromUrl(href: string, wikiBaseUrl: string): string | null {
-  const prefix = wikiBaseUrl.replace(/\/$/, '') + '/w/';
-  if (!href.startsWith(prefix)) return null;
-  const rest = href.slice(prefix.length).split('#')[0]!.split('?')[0]!;
-  if (!rest || rest.includes(':')) return null; // File:, Category:, Module: ...
-  try {
-    return decodeURIComponent(rest).replace(/_/g, ' ');
-  } catch {
-    return null;
-  }
-}

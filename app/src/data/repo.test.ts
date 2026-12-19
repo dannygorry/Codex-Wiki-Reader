@@ -1,8 +1,8 @@
-import { openSampleDb } from '../test/sampleDb';
+import { openMemoryDb, openSampleDb } from '../test/sampleDb';
 import {
   HIGHLIGHT_START,
   assertCompatible,
-  findItemIdForArticle,
+  findLinkTarget,
   getArticle,
   getCategories,
   getFeaturedItems,
@@ -57,9 +57,23 @@ describe('repo on the sample bundle', () => {
     expect(article!.sourceUrl).toBe('https://wiki.warframe.com/w/Excalibur');
   });
 
-  it('finds the item for a linked article', async () => {
-    expect(await findItemIdForArticle(db, 'Mag')).toBe('/Lotus/Powersuits/Mag/Mag');
-    expect(await findItemIdForArticle(db, 'Not In Bundle')).toBeNull();
+  it('finds the item for a linked article, or a tab sub-page of it', async () => {
+    const mag = { articleId: 'Mag', itemId: '/Lotus/Powersuits/Mag/Mag' };
+    expect(await findLinkTarget(db, 'Mag')).toEqual(mag);
+    expect(await findLinkTarget(db, 'Mag/Abilities')).toEqual(mag);
+    expect(await findLinkTarget(db, 'Not In Bundle')).toBeNull();
+  });
+});
+
+describe('findLinkTarget for pages without an item', () => {
+  const memory = openMemoryDb(`
+    INSERT INTO articles VALUES ('Ferrite', 'warframe', 'Ferrite', 'https://wiki/w/Ferrite', NULL);
+    INSERT INTO article_tabs VALUES ('Ferrite', 'overview', 'Overview', 0, 'Ferrite', 'https://wiki/w/Ferrite', 1);
+  `);
+  afterAll(() => memory.close());
+
+  it('opens the page itself', async () => {
+    expect(await findLinkTarget(memory, 'Ferrite')).toEqual({ articleId: 'Ferrite', itemId: null });
   });
 });
 

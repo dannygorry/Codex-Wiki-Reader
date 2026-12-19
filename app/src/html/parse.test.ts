@@ -1,4 +1,4 @@
-import { isBlock, parseHtml, wikiTitleFromUrl } from './parse';
+import { isBlock, parseHtml } from './parse';
 
 describe('parseHtml', () => {
   it('builds a tree and decodes entities', () => {
@@ -21,19 +21,5 @@ describe('parseHtml', () => {
     expect(isBlock(link!)).toBe(true);
     const [plain] = parseHtml('<a href="https://x">text</a>');
     expect(isBlock(plain!)).toBe(false);
-  });
-});
-
-describe('wikiTitleFromUrl', () => {
-  const base = 'https://wiki.warframe.com';
-  it('reads titles of article links on the same wiki', () => {
-    expect(wikiTitleFromUrl('https://wiki.warframe.com/w/Kuva_Bramma', base)).toBe('Kuva Bramma');
-    expect(wikiTitleFromUrl('https://wiki.warframe.com/w/Excalibur/Abilities#Passive', base)).toBe(
-      'Excalibur/Abilities',
-    );
-  });
-  it('ignores other sites and special pages', () => {
-    expect(wikiTitleFromUrl('https://en.wikipedia.org/wiki/Excalibur', base)).toBeNull();
-    expect(wikiTitleFromUrl('https://wiki.warframe.com/w/File:X.png', base)).toBeNull();
   });
 });

@@ -156,3 +156,131 @@ describe('unmatched items', () => {
     expect(res.searchDocs[0]!.body).toContain('Rifle');
   });
 });
+
+describe('followLinks', () => {
+  // A tiny wiki: Foo links to Bar (via the redirect "Baz") and to Foo/Extra, a tab sub-page.
+  const bodies: Record<string, string> = {
+    Foo: `<div class="mw-parser-output"><p>Foo uses <a href="/w/Baz">Baz</a> and <a href="/w/Foo/Extra">more</a>.</p></div>`,
+    'Foo/Extra': `<div class="mw-parser-output"><p>Extra tab text.</p></div>`,
+    Bar: `<div class="mw-parser-output"><p>Bar page. See <a href="/w/Baz">Baz</a>.</p></div>`,
+  };
+  const redirects: Record<string, string> = { Baz: 'Bar' };
+
+  const adapter: GameAdapter = {
+    ...warframeAdapter,
+    tabs: [
+      { id: 'overview', label: 'Overview', subpage: null },
+      { id: 'extra', label: 'Extra', subpage: 'Extra' },
+    ],
+    loadItems: async () => [
+      {
+        item: {
+          id: 'foo',
+          gameId: 'warframe',
+          categoryId: 'primary',
+          name: 'Foo',
+          type: 'Rifle',
+          masteryReq: 0,
+          maxRank: 30,
+          imageUrl: null,
+          quickFacts: [],
+          stats: {},
+        },
+        wikiTitle: 'Foo',
+      },
+    ],
+  };
+
+  const serveWiki = async (url: string) => {
+    {
+      const q = new URL(url).searchParams;
+      if (q.get('action') === 'parse') {
+        const title = redirects[q.get('page')!] ?? q.get('page')!;
+        const text = bodies[title];
+        return new Response(
+          JSON.stringify(
+            text
+              ? { parse: { title, revid: 5, text } }
+              : { error: { code: 'missingtitle', info: '' } },
+          ),
+        );
+      }
+      const normalized: { from: string; to: string }[] = [];
+      const redirectList: { from: string; to: string }[] = [];
+      const pages = q
+        .get('titles')!
+        .split('|')
+        .map((from) => {
+          const to = redirects[from];
+          if (to) redirectList.push({ from, to });
+          const title = to ?? from;
+          return { title, missing: bodies[title] === undefined };
+        });
+      return new Response(
+        JSON.stringify({ query: { normalized, redirects: redirectList, pages } }),
+      );
+    }
+  };
+
+  const wikiClient = (handle: (url: string) => Promise<Response> = serveWiki) => {
+    const fetchImpl = vi.fn(handle);
+    return new WikiClient({
+      baseUrl: 'https://wiki.example.com',
+      userAgent: 't',
+      minIntervalMs: 0,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+  };
+
+  it('adds linked pages as article-only pages and points redirect links at them', async () => {
+    const res = await runSync(adapter, wikiClient(), { followLinks: true });
+    expect(res.articles.map((a) => a.id)).toEqual(['Foo', 'Bar']);
+    expect(res.items.map((i) => i.articleId)).toEqual(['Foo']);
+    expect(res.report.linkedPageCount).toBe(1);
+    expect(res.report.failedLinkedPages).toEqual([]);
+    const bar = res.articles.find((a) => a.id === 'Bar')!;
+    expect(bar.tabs.map((t) => t.id)).toEqual(['overview']);
+    const html = (id: string) => res.articles.find((a) => a.id === id)!.tabs[0]!.sections[0]!.html;
+    expect(html('Foo')).toContain(`href="${warframeAdapter.game.wikiBaseUrl}/w/Bar"`);
+    expect(html('Bar')).toContain(`href="${warframeAdapter.game.wikiBaseUrl}/w/Bar"`);
+  });
+
+  it('does not make a page of a tab sub-page', async () => {
+    const res = await runSync(adapter, wikiClient(), { followLinks: true });
+    expect(res.articles.some((a) => a.id === 'Foo/Extra')).toBe(false);
+  });
+
+  it('reports a linked page that fails to download and keeps going', async () => {
+    const fail = vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams;
+      if (q.get('action') === 'parse' && q.get('page') === 'Bar')
+        return new Response('', { status: 500 });
+      return serveWiki(url);
+    });
+    const res = await runSync(adapter, wikiClient(fail), { followLinks: true });
+    expect(res.report.failedLinkedPages).toEqual(['Bar']);
+    expect(res.report.linkedPageCount).toBe(0);
+    expect(res.articles.map((a) => a.id)).toEqual(['Foo']);
+  });
+
+  it('stops when many linked pages fail in a row', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `P${i}`);
+    bodies.Foo = `<div class="mw-parser-output"><p>${many.map((p) => `<a href="/w/${p}">${p}</a>`).join(' ')}</p></div>`;
+    for (const p of many) bodies[p] = `<div class="mw-parser-output"><p>${p}</p></div>`;
+    const fail = vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams;
+      if (q.get('action') === 'parse' && q.get('page')!.startsWith('P'))
+        return new Response('', { status: 500 });
+      return serveWiki(url);
+    });
+    await expect(runSync(adapter, wikiClient(fail), { followLinks: true })).rejects.toThrow(
+      'Stopped after 25 linked pages',
+    );
+  });
+
+  it('syncs no linked pages by default', async () => {
+    const res = await runSync(adapter, wikiClient());
+    expect(res.articles.map((a) => a.id)).toEqual(['Foo']);
+    expect(res.report.linkedPageCount).toBe(0);
+  });
+});
