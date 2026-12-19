@@ -2,6 +2,7 @@ import type { Article, ArticleTab, Category, Game, Item, Section } from '@codex/
 import { wikiPageUrl } from '@codex/shared';
 import type { GameAdapter, LoadItemsOptions } from './adapters/types';
 import { cleanArticleHtml, splitOffSections } from './html/clean';
+import { canonicalizeLinks, linkedTitles } from './links';
 import type { WikiClient } from './wiki/client';
 
 export interface SearchDoc {
@@ -17,6 +18,10 @@ export interface SyncReport {
   unmatched: { itemId: string; name: string; triedTitle: string | null }[];
   unmatchedRatio: number;
   networkRequests: number;
+  /** Pages synced only because articles link to them (see `followLinks`). */
+  linkedPageCount: number;
+  /** Linked pages that could not be fetched, so their links still open the wiki. */
+  failedLinkedPages: string[];
 }
 
 export interface SyncResult {
@@ -34,6 +39,8 @@ export interface SyncResult {
 
 export interface RunSyncOptions extends LoadItemsOptions {
   log?: (msg: string) => void;
+  /** Also sync every page the articles link to (one hop), so those links open in the app. */
+  followLinks?: boolean;
 }
 
 interface PageContent {
@@ -87,6 +94,29 @@ export async function runSync(
     return { title: page.title, revisionId: page.revisionId, ...cleaned };
   };
 
+  const toTab = (
+    id: string,
+    label: string,
+    sortOrder: number,
+    source: { title: string; revisionId: number; sections: Section[] },
+  ): ArticleTab => ({
+    id,
+    label,
+    sortOrder,
+    sourceTitle: source.title,
+    sourceUrl: wikiPageUrl(game.wikiBaseUrl, source.title),
+    revisionId: source.revisionId,
+    sections: source.sections,
+  });
+  const toArticle = (id: string, page: PageContent, tabs: ArticleTab[]): Article => ({
+    id,
+    gameId: game.id,
+    title: page.title,
+    sourceUrl: wikiPageUrl(game.wikiBaseUrl, page.title),
+    headerImageUrl: page.headerImageUrl,
+    tabs,
+  });
+
   // 3. Fetch and clean each article and its sub-pages.
   const articles: Article[] = [];
   const articleText = new Map<string, string>();
@@ -120,26 +150,38 @@ export async function runSync(
         };
       }
       if (!source || source.sections.length === 0) continue;
-      tabs.push({
-        id: spec.id,
-        label: spec.label,
-        sortOrder: tabs.length,
-        sourceTitle: source.title,
-        sourceUrl: wikiPageUrl(game.wikiBaseUrl, source.title),
-        revisionId: source.revisionId,
-        sections: source.sections,
-      });
+      tabs.push(toTab(spec.id, spec.label, tabs.length, source));
     }
     maxRevisionId = Math.max(maxRevisionId, main.revisionId);
-    articles.push({
-      id: title,
-      gameId: game.id,
-      title: main.title,
-      sourceUrl: wikiPageUrl(game.wikiBaseUrl, main.title),
-      headerImageUrl: main.headerImageUrl,
-      tabs,
-    });
+    articles.push(toArticle(title, main, tabs));
     articleText.set(title, texts.join(' '));
+  }
+
+  // 3b. Sync every page the articles link to. They become articles that no item
+  // points at, shown on a single tab. Their own links are not followed.
+  const linkedArticles: Article[] = [];
+  const failedLinkedPages: string[] = [];
+  if (opts.followLinks) {
+    const lookup = await wiki.resolveTitles(linkedTitles(articles, game.wikiBaseUrl));
+    // A tab's sub-page is shown inside its article, so it is not a page of its own.
+    const have = new Set([...articles.map((a) => a.id), ...candidates]);
+    const pending = [...new Set([...lookup.values()].filter((t): t is string => !!t))]
+      .filter((t) => !have.has(t))
+      .sort();
+    log(`Fetching ${pending.length} linked pages`);
+    for (const [n, title] of pending.entries()) {
+      log(`[link ${n + 1}/${pending.length}] ${title}`);
+      try {
+        const page = await fetchPage(title, true);
+        if (!page || page.sections.length === 0) continue;
+        maxRevisionId = Math.max(maxRevisionId, page.revisionId);
+        linkedArticles.push(toArticle(title, page, [toTab('overview', 'Overview', 0, page)]));
+      } catch (err) {
+        failedLinkedPages.push(title);
+        log(`  failed: ${(err as Error).message}`);
+      }
+    }
+    canonicalizeLinks([...articles, ...linkedArticles], game.wikiBaseUrl, lookup);
   }
 
   // 4. Link items to articles and build search documents.
@@ -174,6 +216,8 @@ export async function runSync(
     unmatched,
     unmatchedRatio: items.length ? unmatched.length / items.length : 0,
     networkRequests: wiki.networkRequests,
+    linkedPageCount: linkedArticles.length,
+    failedLinkedPages,
   };
   log(
     `Done: ${items.length} items, ${articles.length} articles, ${unmatched.length} without an article`,
@@ -188,7 +232,7 @@ export async function runSync(
     game,
     categories: adapter.categories,
     items,
-    articles,
+    articles: [...articles, ...linkedArticles],
     searchDocs,
     featuredItemIds,
     maxRevisionId,

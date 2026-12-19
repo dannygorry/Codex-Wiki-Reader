@@ -28,3 +28,9 @@ export const itemHref = (gameId: string, itemId: string): Href => ({
   pathname: '/game/[gameId]/item/[itemId]',
   params: { gameId, itemId: encodeId(itemId) },
 });
+
+/** A wiki page that is not an item, opened from a link in an article. */
+export const pageHref = (gameId: string, articleId: string): Href => ({
+  pathname: '/game/[gameId]/page/[articleId]',
+  params: { gameId, articleId: encodeId(articleId) },
+});

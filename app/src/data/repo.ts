@@ -162,13 +162,29 @@ export async function getArticle(db: Db, id: string): Promise<Article | null> {
   };
 }
 
-/** The item to open for a wiki page title, so links inside articles stay in the app. */
-export async function findItemIdForArticle(db: Db, articleId: string): Promise<string | null> {
-  const row = await db.getFirstAsync<{ id: string }>(
-    'SELECT id FROM items WHERE article_id = ? ORDER BY name LIMIT 1',
-    [articleId],
+/** Where a link to a wiki page goes: its item if it has one, else the page itself. */
+export interface LinkTarget {
+  articleId: string;
+  itemId: string | null;
+}
+
+/**
+ * Finds the page for a wiki title, so links inside articles stay in the app.
+ * A title may also be a tab's sub-page ("Excalibur/Abilities"), which opens its article.
+ */
+export async function findLinkTarget(db: Db, title: string): Promise<LinkTarget | null> {
+  const article = await db.getFirstAsync<{ id: string }>(
+    `SELECT id FROM articles WHERE id = ?1
+     UNION ALL SELECT article_id FROM article_tabs WHERE source_title = ?1
+     LIMIT 1`,
+    [title],
   );
-  return row?.id ?? null;
+  if (!article) return null;
+  const item = await db.getFirstAsync<{ id: string }>(
+    'SELECT id FROM items WHERE article_id = ? ORDER BY name LIMIT 1',
+    [article.id],
+  );
+  return { articleId: article.id, itemId: item?.id ?? null };
 }
 
 /** Items in the given order, skipping IDs not in the bundle. */

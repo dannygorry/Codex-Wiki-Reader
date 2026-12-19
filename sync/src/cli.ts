@@ -1,5 +1,5 @@
 /**
- * Usage: pnpm sync <game> [--only "Name,Name"] [--offline] [--no-app]
+ * Usage: pnpm sync <game> [--only "Name,Name"] [--offline] [--no-app] [--no-links]
  *
  * Builds bundles/<game>/<version>.db and copies it to app/assets/bundles/<game>.db
  * so the app picks it up on its next build.
@@ -22,6 +22,7 @@ async function main() {
       only: { type: 'string' },
       offline: { type: 'boolean', default: false },
       'no-app': { type: 'boolean', default: false },
+      'no-links': { type: 'boolean', default: false },
     },
   });
   const gameId = positionals[0];
@@ -41,7 +42,9 @@ async function main() {
     ?.split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const result = await runSync(adapter, wiki, { only, log: (m) => console.log(m) });
+  // Linked pages are left out of partial (--only) runs, which are for quick checks.
+  const followLinks = !only && !values['no-links'];
+  const result = await runSync(adapter, wiki, { only, followLinks, log: (m) => console.log(m) });
 
   const dir = join(BUNDLES_DIR, adapter.game.id);
   mkdirSync(dir, { recursive: true });
