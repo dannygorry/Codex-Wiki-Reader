@@ -1,5 +1,12 @@
 import { openMemoryDb, openSampleDb } from '../test/sampleDb';
-import { findItemsByName, findRelicsForPart, getRelic, getRelicHitsForItems } from './toolsRepo';
+import {
+  findDropSources,
+  findItemsByName,
+  findRelicsForPart,
+  getRelic,
+  getRelicHitsForItems,
+  searchFarmable,
+} from './toolsRepo';
 
 describe('findItemsByName', () => {
   const db = openSampleDb();
@@ -163,5 +170,57 @@ describe('getRelicHitsForItems', () => {
   it('returns nothing for an empty list or an item with no relic data', async () => {
     expect(await getRelicHitsForItems(db, [], 'intact', true)).toEqual([]);
     expect(await getRelicHitsForItems(db, ['/unknown'], 'intact', true)).toEqual([]);
+  });
+});
+
+describe('farm queries', () => {
+  const db = openMemoryDb(`
+    INSERT INTO games VALUES ('warframe','Warframe','W','https://w','L','u',0,1);
+    INSERT INTO categories VALUES ('mods','warframe','Mods','gear',7,0);
+    INSERT INTO items (id,game_id,category_id,name,type,mastery_req,max_rank,image_url,article_id,quick_facts,stats)
+      VALUES ('/ser','warframe','mods','Serration','Primary Mod',NULL,10,NULL,NULL,'[]','{}'),
+             ('/nodrop','warframe','mods','Primed Continuity','Warframe Mod',NULL,10,NULL,NULL,'[]','{}');
+    INSERT INTO drop_sources VALUES
+      ('warframe','Serration','Scorpion','Rare',0.22),
+      ('warframe','Serration','Lephantis','Rare',NULL),
+      ('warframe','Serration','Hyena Pack','Rare',1.5),
+      ('warframe','Serration','Ambulas','Rare',1.5),
+      ('warframe','Ferrite','Earth/Cervantes (300x)','Uncommon',12.18),
+      ('warframe','Ferrite','Mars/Ara','Common',5);
+  `);
+  afterAll(() => db.close());
+
+  it('lists sources best chance first, then by name, with unknown chances last', async () => {
+    const out = await findDropSources(db, 'Serration');
+    expect(out.map((d) => d.source)).toEqual(['Ambulas', 'Hyena Pack', 'Scorpion', 'Lephantis']);
+    expect(out[0]).toEqual({
+      gameId: 'warframe',
+      itemName: 'Serration',
+      source: 'Ambulas',
+      rarity: 'Rare',
+      chance: 1.5,
+    });
+    expect(out[3]!.chance).toBeNull();
+  });
+
+  it('matches the item name without regard to case, and returns [] for a name with no rows', async () => {
+    expect(await findDropSources(db, 'ferrite')).toHaveLength(2);
+    expect(await findDropSources(db, 'Primed Continuity')).toEqual([]);
+    expect(await findDropSources(db, 'Nothing')).toEqual([]);
+  });
+
+  it('searches mods and resources once each, prefix matches first', async () => {
+    expect(await searchFarmable(db, 'serr')).toEqual(['Serration']);
+    expect(await searchFarmable(db, 'r')).toEqual(['Ferrite', 'Primed Continuity', 'Serration']);
+  });
+
+  it('lists a mod that has no drop rows, so its empty state can be reached', async () => {
+    expect(await searchFarmable(db, 'primed')).toEqual(['Primed Continuity']);
+  });
+
+  it('respects the limit and ignores empty or wildcard text', async () => {
+    expect(await searchFarmable(db, 'r', 1)).toHaveLength(1);
+    expect(await searchFarmable(db, ' ')).toEqual([]);
+    expect(await searchFarmable(db, '%')).toEqual([]);
   });
 });

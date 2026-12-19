@@ -2,6 +2,7 @@ import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentType } from 'react';
 import type { ToolId } from '../navigation';
 import { CompareScreen } from './CompareScreen';
+import { FarmScreen } from './FarmScreen';
 import { RelicsScreen } from './RelicsScreen';
 
 /** A screen in the Tools tab. Each tool adds itself here, which lists it on the tab. */
@@ -29,5 +30,12 @@ export const TOOLS: ToolDef[] = [
     blurb: 'Which relics drop a Prime part, and the chance at each refinement.',
     icon: 'planet-outline',
     Screen: RelicsScreen,
+  },
+  {
+    id: 'farm',
+    title: 'Farm guide',
+    blurb: 'Where a mod or resource drops, best chance first.',
+    icon: 'locate-outline',
+    Screen: FarmScreen,
   },
 ];

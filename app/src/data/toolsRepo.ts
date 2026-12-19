@@ -1,4 +1,13 @@
-import type { Item, ItemRow, Refinement, Relic, RelicRewardRow, RelicRow } from '@codex/shared';
+import type {
+  DropSource,
+  DropSourceRow,
+  Item,
+  ItemRow,
+  Refinement,
+  Relic,
+  RelicRewardRow,
+  RelicRow,
+} from '@codex/shared';
 import type { BindValue, Db } from './db';
 import type { RelicHit } from '../tools/relics';
 import { toItem } from './repo';
@@ -115,4 +124,40 @@ export async function getRelicHitsForItems(
     [refinement, ...itemIds],
   );
   return rows.map(toHit);
+}
+
+/**
+ * Names of the mods and resources that can be farmed: every item with drop rows, and every
+ * mod (so a mod with no drop data can still be opened and say so). Prefix matches first.
+ */
+export async function searchFarmable(db: Db, text: string, limit = 20): Promise<string[]> {
+  const needle = text.trim();
+  if (!needle) return [];
+  const like = escapeLike(needle);
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT name FROM (
+       SELECT item_name AS name FROM drop_sources
+       UNION SELECT name FROM items WHERE category_id = 'mods'
+     ) WHERE name LIKE ? ESCAPE '\\'
+     ORDER BY CASE WHEN name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name COLLATE NOCASE
+     LIMIT ?`,
+    [`%${like}%`, `${like}%`, limit],
+  );
+  return rows.map((r) => r.name);
+}
+
+/** Where an item drops, best chance first; sources with an unknown chance come last. */
+export async function findDropSources(db: Db, itemName: string): Promise<DropSource[]> {
+  const rows = await db.getAllAsync<DropSourceRow>(
+    `SELECT * FROM drop_sources WHERE item_name = ? COLLATE NOCASE
+     ORDER BY chance IS NULL, chance DESC, source COLLATE NOCASE`,
+    [itemName],
+  );
+  return rows.map((r) => ({
+    gameId: r.game_id,
+    itemName: r.item_name,
+    source: r.source,
+    rarity: r.rarity,
+    chance: r.chance,
+  }));
 }
