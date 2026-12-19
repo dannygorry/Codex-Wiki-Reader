@@ -131,7 +131,41 @@ function pruneEmpty(html: string): string {
     });
     if (!removed) break;
   }
+  collapseSpaces($);
   return $.html();
+}
+
+const SPACES = /[ \u00a0]{2,}/g;
+const KEEP_SPACING = new Set(['pre', 'code']);
+/** Elements that stand between words, so a space on each side of them is kept. */
+const SPACE_BREAKS = new Set(['img', 'br', 'hr']);
+
+/**
+ * Removed icons leave their surrounding spaces behind ("sold for  1,250"),
+ * often split across a tag ("for <b>&nbsp;1,250"). Collapses each run of
+ * spaces to one, across tags too. Text in <pre> and <code> keeps its spacing.
+ */
+function collapseSpaces($: cheerio.CheerioAPI): void {
+  let endsWithSpace = false;
+  const visit = (nodes: AnyNode[]): void => {
+    for (const node of nodes) {
+      if (node.type === 'text') {
+        let text = node.data.replace(SPACES, ' ');
+        if (endsWithSpace) text = text.replace(/^[ \u00a0]+/, '');
+        node.data = text;
+        if (text) endsWithSpace = /[ \u00a0]$/.test(text);
+      } else if (
+        node.type === 'tag' &&
+        !KEEP_SPACING.has(node.name) &&
+        !SPACE_BREAKS.has(node.name)
+      ) {
+        visit(node.children);
+      } else {
+        endsWithSpace = false;
+      }
+    }
+  };
+  visit($.root().contents().toArray());
 }
 
 function headingOf($: cheerio.CheerioAPI, el: Element): { text: string; level: number } | null {
@@ -169,6 +203,7 @@ export function cleanArticleHtml(html: string, opts: CleanOptions): CleanResult 
   }
 
   $([...ALWAYS_REMOVE, ...opts.removeSelectors].join(', ')).remove();
+  removeAudioPlayers($);
 
   // Tabbed boxes become headed blocks so every tab's content stays readable.
   $('.tabbertab[data-title]').each((_, el) => {
@@ -246,6 +281,34 @@ export function cleanArticleHtml(html: string, opts: CleanOptions): CleanResult 
     .trim();
 
   return { headerImageUrl, sections, text };
+}
+
+/**
+ * The app cannot play sound, so audio players are removed, together with the
+ * "(download, history)" file links MediaWiki prints after a player.
+ */
+function removeAudioPlayers($: cheerio.CheerioAPI): void {
+  $('audio').each((_, el) => {
+    const audio = $(el);
+    const wrapper = audio.parents('.audio-button').first();
+    const player = wrapper.length ? wrapper : audio.closest('[typeof="mw:File"]');
+    const target = player.length ? player : audio;
+    // Collect the siblings up to the closing ")" and drop them if they are the file links.
+    const trail: AnyNode[] = [];
+    let text = '';
+    for (let n = target[0]!.nextSibling; n && trail.length < 6; n = n.nextSibling) {
+      trail.push(n);
+      text += $(n).text();
+      if (text.includes(')')) break;
+    }
+    const last = trail[trail.length - 1];
+    if (last?.type === 'text' && /^[\s\u00a0]*\(download, history\)/.test(text)) {
+      trail.slice(0, -1).forEach((n) => $(n).remove());
+      // Keep whatever follows the ")" in the same text node.
+      last.data = last.data.slice(last.data.indexOf(')') + 1);
+    }
+    target.remove();
+  });
 }
 
 /** Text of an HTML fragment, with a space wherever a block or line break ends. */

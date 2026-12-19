@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B0E13",
-    "platforms": ["android"],
+    "platforms": ["android", "web"],
     "android": {
       "package": "app.codexreader",
       "adaptiveIcon": {

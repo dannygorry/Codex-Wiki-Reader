@@ -35,13 +35,7 @@ describe('Warframe sync from fixtures', () => {
 
   it('builds Warframe tabs from sub-pages', () => {
     const exc = result.articles.find((a) => a.id === 'Excalibur')!;
-    expect(exc.tabs.map((t) => t.id)).toEqual([
-      'overview',
-      'abilities',
-      'builds',
-      'patch-history',
-      'media',
-    ]);
+    expect(exc.tabs.map((t) => t.id)).toEqual(['overview', 'abilities', 'patch-history', 'media']);
     const abilities = exc.tabs.find((t) => t.id === 'abilities')!;
     expect(abilities.sourceTitle).toBe('Excalibur/Abilities');
     expect(abilities.sourceUrl).toBe('https://wiki.warframe.com/w/Excalibur/Abilities');

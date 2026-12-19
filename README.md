@@ -40,8 +40,9 @@ flowchart LR
   styles and the Localization section are removed, and the rest is reduced to a small set of
   allowed tags and split into sections. Excalibur's main page goes from about 2.8 MB of HTML to
   about 12 KB.
-- **Tabs follow the wiki's sub-pages.** A Warframe gets Overview, Abilities, Builds
-  (`/Maximization`), Patch History and Media. Weapons keep Patch History and Media inline on their
+- **Tabs follow the wiki's sub-pages.** A Warframe gets Overview, Abilities, Patch History
+  and Media. Its `/Maximization` sub-page is a calculator that needs the wiki's JavaScript, so it is
+  not synced. Weapons keep Patch History and Media inline on their
   main page; the sync moves those sections into their own tabs.
 
 ### Repository layout

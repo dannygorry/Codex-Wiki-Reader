@@ -54,10 +54,10 @@ export const warframeAdapter: GameAdapter = {
     return out.sort((a, b) => a.item.name.localeCompare(b.item.name));
   },
 
+  // No Builds tab: the wiki's /Maximization pages are calculators that need its JavaScript.
   tabs: [
     { id: 'overview', label: 'Overview', subpage: null },
     { id: 'abilities', label: 'Abilities', subpage: 'Abilities' },
-    { id: 'builds', label: 'Builds', subpage: 'Maximization' },
     {
       id: 'patch-history',
       label: 'Patch History',
@@ -90,6 +90,11 @@ export const warframeAdapter: GameAdapter = {
       '.icon',
       // "Edit data" links into Lua modules.
       '.foundrytable .button',
+      // Gallery pages open with the wiki's upload guidelines for editors.
+      // Innermost table only: an outer layout table can hold the whole page.
+      'table:not(:has(table)):has(a[href="/w/Category:Gallery"])',
+      // Sound clips: the app has no audio player, so only "(download, history)" links would remain.
+      'li:has(.audio-button)',
     ],
     dropSections: ['Localization', 'See Also', 'References'],
     minImageWidth: 40,

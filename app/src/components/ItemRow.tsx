@@ -1,10 +1,10 @@
 import type { Item } from '@codex/shared';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { itemHref } from '../navigation';
 import { colors, fonts, radius, space } from '../theme';
+import { PressableLink } from './PressableLink';
 import { RankBadge } from './RankBadge';
 
 /** One item in a list: thumbnail, name, a meta line and the rank badge. */
@@ -24,38 +24,33 @@ export function ItemRow({
   below?: ReactNode;
 }) {
   return (
-    <Link href={itemHref(gameId, item.id)} asChild>
-      <Pressable
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        accessibilityRole="button"
-      >
-        <View style={styles.thumb}>
-          {imagesEnabled && item.imageUrl ? (
-            <Image
-              source={{ uri: item.imageUrl }}
-              style={styles.thumbImage}
-              contentFit="contain"
-              cachePolicy="disk"
-            />
-          ) : (
-            <Text style={styles.initial}>{item.name.slice(0, 1)}</Text>
-          )}
-        </View>
-        <View style={styles.text}>
-          <Text style={styles.name} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {meta ??
-              `${item.type}${item.masteryReq !== null ? ` · MR ${item.masteryReq}` : ''}${
-                item.articleId ? '' : ' · no wiki article'
-              }`}
-          </Text>
-          {below}
-        </View>
-        <RankBadge maxRank={item.maxRank} />
-      </Pressable>
-    </Link>
+    <PressableLink href={itemHref(gameId, item.id)} style={styles.row} pressedOpacity={0.6}>
+      <View style={styles.thumb}>
+        {imagesEnabled && item.imageUrl ? (
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={styles.thumbImage}
+            contentFit="contain"
+            cachePolicy="disk"
+          />
+        ) : (
+          <Text style={styles.initial}>{item.name.slice(0, 1)}</Text>
+        )}
+      </View>
+      <View style={styles.text}>
+        <Text style={styles.name} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <Text style={styles.meta} numberOfLines={1}>
+          {meta ??
+            `${item.type}${item.masteryReq ? ` · MR ${item.masteryReq}` : ''}${
+              item.articleId ? '' : ' · no wiki article'
+            }`}
+        </Text>
+        {below}
+      </View>
+      <RankBadge maxRank={item.maxRank} />
+    </PressableLink>
   );
 }
 
@@ -65,7 +60,6 @@ export function RowSeparator() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, gap: space.md },
-  pressed: { opacity: 0.6 },
   thumb: {
     width: 52,
     height: 52,

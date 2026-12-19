@@ -50,7 +50,6 @@ describe('repo on the sample bundle', () => {
     expect(article!.tabs.map((t) => t.id)).toEqual([
       'overview',
       'abilities',
-      'builds',
       'patch-history',
       'media',
     ]);
