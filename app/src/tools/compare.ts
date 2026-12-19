@@ -1,4 +1,5 @@
 import type { Item } from '@codex/shared';
+import { formatStat, type StatUnit } from './statFormat';
 
 /** One line of the comparison table. A side is null when the item has no value for it. */
 export interface CompareRow {
@@ -12,12 +13,9 @@ export interface CompareRow {
 interface Spec {
   label: string;
   read: (item: Item) => number | null;
-  format: (n: number) => string;
+  unit: StatUnit;
   higherIsBetter: boolean;
 }
-
-const round = (n: number, digits = 2) => String(Math.round(n * 10 ** digits) / 10 ** digits);
-const percent = (n: number) => `${round(n * 100, 1)}%`;
 
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -35,14 +33,14 @@ function specs(a: Item, b: Item): Spec[] {
   const plain = (label: string, key: string, higherIsBetter = true): Spec => ({
     label,
     read: stat(key),
-    format: round,
+    unit: 'number',
     higherIsBetter,
   });
   return [
     {
       label: 'Mastery rank',
       read: (i) => finite(i.masteryReq),
-      format: round,
+      unit: 'number',
       higherIsBetter: false,
     },
     plain('Total damage', 'totalDamage'),
@@ -50,21 +48,21 @@ function specs(a: Item, b: Item): Spec[] {
     {
       label: 'Critical chance',
       read: stat('criticalChance'),
-      format: percent,
+      unit: 'percent',
       higherIsBetter: true,
     },
     {
       label: 'Critical multiplier',
       read: stat('criticalMultiplier'),
-      format: (n) => `${round(n, 1)}x`,
+      unit: 'multiplier',
       higherIsBetter: true,
     },
-    { label: 'Status chance', read: stat('procChance'), format: percent, higherIsBetter: true },
+    { label: 'Status chance', read: stat('procChance'), unit: 'percent', higherIsBetter: true },
     plain('Magazine', 'magazineSize'),
     {
       label: 'Reload',
       read: stat('reloadTime'),
-      format: (n) => `${round(n)} s`,
+      unit: 'seconds',
       higherIsBetter: false,
     },
     plain('Accuracy', 'accuracy'),
@@ -89,7 +87,7 @@ function damageSpecs(a: Item, b: Item): Spec[] {
   return [...types].sort().map((type) => ({
     label: `Damage: ${capitalized(type)}`,
     read: stat(`damage.${type}`),
-    format: round,
+    unit: 'number',
     higherIsBetter: true,
   }));
 }
@@ -106,8 +104,8 @@ export function compareItems(a: Item, b: Item): CompareRow[] {
     }
     rows.push({
       label: spec.label,
-      a: x === null ? null : spec.format(x),
-      b: y === null ? null : spec.format(y),
+      a: x === null ? null : formatStat(x, spec.unit),
+      b: y === null ? null : formatStat(y, spec.unit),
       better,
     });
   }

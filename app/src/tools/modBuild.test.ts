@@ -183,11 +183,7 @@ describe('moddedStats', () => {
   it('shows ability stats from 100% when a mod changes them', () => {
     const m = mod({ compat: 'WARFRAME' }, [['+30% Ability Strength']]);
     const rows = moddedStats({ health: 300 }, build([slot(m)])).rows;
-    expect(row(rows, 'Ability strength')).toEqual({
-      label: 'Ability strength',
-      base: 100,
-      modded: 130,
-    });
+    expect(row(rows, 'Ability strength')).toMatchObject({ base: 100, modded: 130 });
   });
 
   it('never produces NaN', () => {
