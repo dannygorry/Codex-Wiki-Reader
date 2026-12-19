@@ -34,3 +34,15 @@ export const pageHref = (gameId: string, articleId: string): Href => ({
   pathname: '/game/[gameId]/page/[articleId]',
   params: { gameId, articleId: encodeId(articleId) },
 });
+
+export type ToolId = 'compare' | 'relics' | 'farm' | 'mods';
+
+/** One of the Tools tab's screens. `params` are passed to the tool, e.g. an item to start from. */
+export const toolHref = (
+  gameId: string,
+  tool: ToolId,
+  params: Record<string, string> = {},
+): Href => ({
+  pathname: '/game/[gameId]/tool/[tool]',
+  params: { gameId, tool, ...params },
+});

@@ -35,6 +35,10 @@ export default function GameTabs() {
           options={{ title: 'Search', tabBarIcon: icon('search-outline') }}
         />
         <Tabs.Screen
+          name="tools"
+          options={{ title: 'Tools', tabBarIcon: icon('construct-outline') }}
+        />
+        <Tabs.Screen
           name="saved"
           options={{ title: 'Saved', tabBarIcon: icon('bookmark-outline') }}
         />

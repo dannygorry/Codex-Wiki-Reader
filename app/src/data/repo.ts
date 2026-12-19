@@ -104,7 +104,7 @@ export async function getCategory(db: Db, id: string): Promise<CategorySummary |
   return row ? toCategory(row) : null;
 }
 
-const toItem = (r: ItemRow): Item => ({
+export const toItem = (r: ItemRow): Item => ({
   id: r.id,
   gameId: r.game_id,
   categoryId: r.category_id,
