@@ -24,7 +24,7 @@ const build = (id: string, extra: Partial<SavedBuild> = {}): SavedBuild => ({
   ...extra,
 });
 
-const fits = { over: false };
+const fits = { used: 14, available: 30 };
 
 describe('buildStore', () => {
   it('starts empty', async () => {
@@ -63,7 +63,7 @@ describe('buildStore', () => {
   });
 
   it('refuses a build that is over capacity and stores nothing', async () => {
-    await expect(saveBuild('warframe', build('a'), { over: true })).rejects.toThrow(
+    await expect(saveBuild('warframe', build('a'), { used: 31, available: 30 })).rejects.toThrow(
       'Over capacity',
     );
     expect(await listBuilds('warframe')).toEqual([]);

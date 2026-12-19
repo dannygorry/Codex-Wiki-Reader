@@ -1,19 +1,17 @@
 import type { Item, Refinement } from '@codex/shared';
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { ItemPicker } from '../components/ItemPicker';
 import { LoadingView } from '../components/StateView';
 import type { LoadedGame } from '../data/BundleProvider';
 import { getItemsByIds } from '../data/repo';
-import { loadJson, saveJson } from '../data/toolStore';
+import { addWanted, listWanted, removeWanted } from '../data/wantedStore';
 import { getRelicHitsForItems } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { colors, fonts, radius, space } from '../theme';
 import { formatChance, rankSuggestions, refinementLabel, type RelicSuggestion } from './relics';
 import { relicStyles, RelicRewards, VaultedBadge } from './relicViews';
-
-const storageKey = (gameId: string) => `tools:wanted:${gameId}`;
 
 /**
  * The Prime items the player wants, kept on the device, and the relics that
@@ -31,14 +29,16 @@ export function WantedRelics({
   const { db, game } = loaded;
   const [wanted, setWanted] = useState<string[] | null>(null);
   const [showVaulted, setShowVaulted] = useState(false);
+  const lastItems = useRef<Item[]>([]);
 
   useEffect(() => {
-    void loadJson<string[]>(storageKey(gameId), []).then(setWanted);
+    void listWanted(gameId).then(setWanted);
   }, [gameId]);
 
-  const update = (next: string[]) => {
-    setWanted(next);
-    void saveJson(storageKey(gameId), next);
+  const [failed, setFailed] = useState(false);
+  const update = (change: Promise<string[]>) => {
+    setFailed(false);
+    change.then(setWanted, () => setFailed(true));
   };
 
   const ids = wanted ?? [];
@@ -51,7 +51,8 @@ export function WantedRelics({
   );
 
   if (!wanted) return <LoadingView />;
-  const wantedItems = items.status === 'ready' ? items.data : [];
+  const wantedItems = items.status === 'ready' ? items.data : lastItems.current;
+  if (items.status === 'ready') lastItems.current = items.data;
 
   return (
     <View style={styles.section}>
@@ -62,14 +63,15 @@ export function WantedRelics({
         imagesEnabled={game.imagesEnabled}
         primeOnly
         placeholder="Add a Prime item you want"
-        onPick={(item: Item) => !ids.includes(item.id) && update([...ids, item.id])}
+        onPick={(item: Item) => !ids.includes(item.id) && update(addWanted(gameId, item.id))}
       />
+      {failed ? <Text style={styles.error}>Couldn't save the list. Try again.</Text> : null}
       {wantedItems.length ? (
         <View style={styles.chips}>
           {wantedItems.map((item) => (
             <Pressable
               key={item.id}
-              onPress={() => update(ids.filter((id) => id !== item.id))}
+              onPress={() => update(removeWanted(gameId, item.id))}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${item.name}`}
               style={styles.chip}
@@ -160,6 +162,7 @@ function SuggestionRow({
 }
 
 const styles = StyleSheet.create({
+  error: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.danger },
   section: { gap: space.md },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent, marginTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

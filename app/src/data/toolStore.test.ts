@@ -1,4 +1,4 @@
-import { loadJson, saveJson } from './toolStore';
+import { loadJson, loadList, saveJson } from './toolStore';
 
 const mockStore = new Map<string, string>();
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -24,5 +24,25 @@ describe('toolStore', () => {
   it('returns the fallback when the stored text is not valid JSON', async () => {
     mockStore.set('broken', '{oops');
     expect(await loadJson('broken', ['fallback'])).toEqual(['fallback']);
+  });
+});
+
+describe('loadList', () => {
+  it('gives an empty list when nothing is stored', async () => {
+    expect(await loadList('l')).toEqual([]);
+  });
+
+  it('reads a stored array', async () => {
+    await saveJson('l', [1, 2]);
+    expect(await loadList('l')).toEqual([1, 2]);
+  });
+
+  it('keeps unreadable or non-array data under :corrupt and returns an empty list', async () => {
+    mockStore.set('l', '{not json');
+    expect(await loadList('l')).toEqual([]);
+    expect(mockStore.get('l:corrupt')).toBe('{not json');
+    mockStore.set('m', '{}');
+    expect(await loadList('m')).toEqual([]);
+    expect(mockStore.get('m:corrupt')).toBe('{}');
   });
 });

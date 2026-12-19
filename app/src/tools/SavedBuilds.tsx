@@ -8,25 +8,34 @@ import { ToolButton } from './ToolButton';
 export function SavedBuilds({
   gameId,
   defaultName,
-  canSave,
-  blockedReason,
+  capacity,
   makeBuild,
   onLoad,
 }: {
   gameId: string;
   defaultName: string;
-  canSave: boolean;
-  /** Why Save is off, shown under it. */
-  blockedReason: string | null;
+  /** Null until an item is picked. */
+  capacity: { used: number; available: number } | null;
   /** The build to save, with the given id and name. */
   makeBuild: (id: string, name: string) => SavedBuild;
-  onLoad: (build: SavedBuild) => void;
+  /** Rejects or resolves when the build is on screen; Load shows a spinner meanwhile. */
+  onLoad: (build: SavedBuild) => Promise<void>;
 }) {
   const [builds, setBuilds] = useState<SavedBuild[]>([]);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const load = async (b: SavedBuild) => {
+    setLoadingId(b.id);
+    try {
+      await onLoad(b);
+    } finally {
+      setLoadingId(null);
+    }
+  };
 
   useEffect(() => {
     void listBuilds(gameId).then(setBuilds);
@@ -37,7 +46,7 @@ export function SavedBuilds({
     setMessage(null);
     try {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      await saveBuild(gameId, makeBuild(id, name.trim() || defaultName), { over: !canSave });
+      await saveBuild(gameId, makeBuild(id, name.trim() || defaultName), capacity!);
       setBuilds(await listBuilds(gameId));
       setName('');
       setMessage('Saved.');
@@ -47,6 +56,14 @@ export function SavedBuilds({
       setSaving(false);
     }
   };
+
+  const over = capacity ? capacity.used - capacity.available : 0;
+  const canSave = !!capacity && over <= 0;
+  const blockedReason = !capacity
+    ? 'Pick an item to save a build.'
+    : over > 0
+      ? `Over capacity by ${over}. Remove a mod or lower a rank.`
+      : null;
 
   const remove = async (id: string) => {
     await deleteBuild(gameId, id);
@@ -66,7 +83,7 @@ export function SavedBuilds({
         style={styles.input}
       />
       <ToolButton label="Save build" onPress={save} disabled={!canSave} loading={saving} />
-      {!canSave && blockedReason ? <Text style={styles.reason}>{blockedReason}</Text> : null}
+      {blockedReason ? <Text style={styles.reason}>{blockedReason}</Text> : null}
       {message ? <Text style={styles.message}>{message}</Text> : null}
 
       {builds.length === 0 ? (
@@ -78,7 +95,12 @@ export function SavedBuilds({
               {b.name}
             </Text>
             <View style={styles.actions}>
-              <ToolButton label="Load" onPress={() => onLoad(b)} />
+              <ToolButton
+                label="Load"
+                loading={loadingId === b.id}
+                disabled={loadingId !== null}
+                onPress={() => void load(b)}
+              />
               {confirming === b.id ? (
                 <ToolButton label="Confirm delete" danger onPress={() => void remove(b.id)} />
               ) : (

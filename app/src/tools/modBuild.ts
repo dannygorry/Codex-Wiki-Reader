@@ -102,10 +102,6 @@ const ABILITIES: { key: StatKey; label: string }[] = [
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/**
- * The stats of an item with a build's mods applied. Bonuses add up; conditional
- * effects are only listed. Element combination and per-enemy bonuses are not modelled.
- */
 /** One line of the build's stat table; `unit` says how to write both numbers. */
 export interface ModdedRow {
   label: string;
@@ -114,6 +110,10 @@ export interface ModdedRow {
   unit: StatUnit;
 }
 
+/**
+ * The stats of an item with a build's mods applied. Bonuses add up; conditional
+ * effects are only listed. Element combination and per-enemy bonuses are not modelled.
+ */
 export function moddedStats(
   base: Item['stats'],
   build: Build,

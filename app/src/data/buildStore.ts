@@ -1,4 +1,4 @@
-import { loadJson, saveJson } from './toolStore';
+import { loadList, saveJson } from './toolStore';
 
 /** A slot of a saved build. Ids, not mods, so a build survives a bundle update. */
 export interface SavedSlot {
@@ -22,18 +22,18 @@ const key = (gameId: string) => `tools:builds:${gameId}`;
 
 /** Newest first. */
 export const listBuilds = (gameId: string): Promise<SavedBuild[]> =>
-  loadJson<SavedBuild[]>(key(gameId), []);
+  loadList<SavedBuild>(key(gameId));
 
 /**
  * Saves a build: a new one goes first, one with a known id is replaced where it is.
- * `capacity.over` says the build uses more than it can hold; such a build is refused.
+ * `capacity` is what the build uses and what it can hold; a build over capacity is refused.
  */
 export async function saveBuild(
   gameId: string,
   build: SavedBuild,
-  capacity: { over: boolean },
+  capacity: { used: number; available: number },
 ): Promise<void> {
-  if (capacity.over) throw new Error('Over capacity');
+  if (capacity.used > capacity.available) throw new Error('Over capacity');
   const all = await listBuilds(gameId);
   const at = all.findIndex((b) => b.id === build.id);
   if (at >= 0) all[at] = build;

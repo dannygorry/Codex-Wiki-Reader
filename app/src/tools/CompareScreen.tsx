@@ -10,6 +10,7 @@ import { useGame } from '../data/BundleProvider';
 import { getItem } from '../data/repo';
 import { colors, fonts, radius, space } from '../theme';
 import { compareItems, type CompareRow } from './compare';
+import { GEAR_CATEGORIES } from './itemKinds';
 
 type Side = 'a' | 'b';
 
@@ -83,6 +84,7 @@ function Slot({
           db={db}
           gameId={gameId}
           imagesEnabled={game.imagesEnabled}
+          categoryIds={GEAR_CATEGORIES}
           placeholder={`Search for ${label}`}
           onPick={onChange}
         />

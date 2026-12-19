@@ -5,25 +5,18 @@ import { ItemPicker } from '../components/ItemPicker';
 import { ItemRow } from '../components/ItemRow';
 import { LoadingView } from '../components/StateView';
 import { useGame } from '../data/BundleProvider';
+import type { Db } from '../data/db';
 import type { SavedBuild, SavedSlot } from '../data/buildStore';
 import { getItemsByIds } from '../data/repo';
 import { colors, fonts, space } from '../theme';
 import { BuildSummary } from './BuildSummary';
+import { GEAR_CATEGORIES } from './itemKinds';
 import { capacity, type Build, type BuildSlot } from './modBuild';
 import { ModSlotRow } from './ModSlotRow';
-import { toModInfo, type ModInfo } from './modStats';
+import { toModInfo } from './modStats';
 import { SavedBuilds } from './SavedBuilds';
 import { ToolButton } from './ToolButton';
 
-const MODDABLE = [
-  'warframes',
-  'primary',
-  'secondary',
-  'melee',
-  'arch-gun',
-  'arch-melee',
-  'companion-weapons',
-];
 const SLOT_COUNT = 8;
 
 const emptySlot = (): BuildSlot => ({ mod: null, rank: 0, slotPolarity: null });
@@ -59,7 +52,13 @@ export function ModBuilderScreen({ gameId }: { gameId: string }) {
     const ids = [saved.itemId, ...saved.slots.map((s) => s.modId), saved.aura?.modId].filter(
       (id): id is string => !!id,
     );
-    const items = await getItemsByIds(db, ids);
+    let items: Item[];
+    try {
+      items = await getItemsByIds(db, ids);
+    } catch {
+      setLoadError("Couldn't load that build. Try again.");
+      return;
+    }
     const target = items.find((i) => i.id === saved.itemId);
     if (!target) {
       setLoadError('That build is for an item that is no longer in the game data.');
@@ -72,6 +71,14 @@ export function ModBuilderScreen({ gameId }: { gameId: string }) {
         ? { mod, rank: Math.min(Math.max(s.rank, 0), mod.fusionLimit), slotPolarity: s.polarity }
         : { ...emptySlot(), slotPolarity: s?.polarity ?? null };
     };
+    const missing = ids.filter(
+      (id) => id !== saved.itemId && !items.some((i) => i.id === id),
+    ).length;
+    if (missing) {
+      setLoadError(
+        `${missing} mod${missing === 1 ? ' is' : 's are'} no longer in the game data and ${missing === 1 ? 'was' : 'were'} left out.`,
+      );
+    }
     setItem(target);
     setBuild({
       slots: Array.from({ length: SLOT_COUNT }, (_, i) => slotOf(saved.slots[i])),
@@ -99,7 +106,7 @@ export function ModBuilderScreen({ gameId }: { gameId: string }) {
             db={db}
             gameId={gameId}
             imagesEnabled={game.imagesEnabled}
-            categoryIds={MODDABLE}
+            categoryIds={GEAR_CATEGORIES}
             placeholder="Search a Warframe or weapon"
             onPick={choose}
           />
@@ -113,14 +120,7 @@ export function ModBuilderScreen({ gameId }: { gameId: string }) {
       <SavedBuilds
         gameId={gameId}
         defaultName={item ? `${item.name} build` : 'My build'}
-        canSave={!!item && !!build && !capacity(build).over}
-        blockedReason={
-          !item || !build
-            ? 'Pick an item to save a build.'
-            : capacity(build).over
-              ? `Over capacity by ${capacity(build).used - capacity(build).available}. Remove a mod or lower a rank.`
-              : null
-        }
+        capacity={item && build ? capacity(build) : null}
         makeBuild={(id, name) => ({
           id,
           name,
@@ -129,7 +129,7 @@ export function ModBuilderScreen({ gameId }: { gameId: string }) {
           slots: build!.slots.map(toSavedSlot),
           aura: build!.aura ? toSavedSlot(build!.aura) : null,
         })}
-        onLoad={(saved) => void load(saved)}
+        onLoad={load}
       />
     </ScrollView>
   );
@@ -145,7 +145,7 @@ function Editor({
   onChangeItem,
 }: {
   gameId: string;
-  db: Parameters<typeof ModSlotRow>[0]['db'];
+  db: Db;
   imagesEnabled: boolean;
   item: Item;
   build: Build;
@@ -205,8 +205,6 @@ function Editor({
     </>
   );
 }
-
-export type { ModInfo };
 
 const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
