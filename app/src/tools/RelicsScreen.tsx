@@ -10,7 +10,7 @@ import { findRelicsForPart } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { fonts, makeStyles, space } from '../theme';
 import { formatChance, REFINEMENTS, refinementLabel, type RelicHit } from './relics';
-import { RelicRewards, useRelicStyles, VaultedBadge } from './relicViews';
+import { RelicDropSources, RelicRewards, useRelicStyles, VaultedBadge } from './relicViews';
 import { WantedRelics } from './WantedRelics';
 
 const REFINEMENT_CHIPS = REFINEMENTS.map((r) => ({ id: r, label: refinementLabel(r) }));
@@ -113,7 +113,12 @@ function HitRow({
         </View>
         <Text style={relicStyles.chance}>{formatChance(hit.chance)}</Text>
       </Pressable>
-      {expanded ? <RelicRewards db={db} relicId={hit.relicId} refinement={refinement} /> : null}
+      {expanded ? (
+        <>
+          <RelicRewards db={db} relicId={hit.relicId} refinement={refinement} />
+          <RelicDropSources db={db} relicName={hit.name} vaulted={hit.vaulted} />
+        </>
+      ) : null}
     </View>
   );
 }

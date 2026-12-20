@@ -70,7 +70,7 @@ bundles/  Full bundles built locally by the sync (git-ignored)
 One SQLite file per game with tables `meta`, `games`, `categories`, `items`, `articles`,
 `article_tabs`, `article_sections`, an FTS5 table `search`, and, for the tools, `relics`,
 `relic_rewards` (the chance of each part at each refinement, with the Prime item it belongs to) and
-`drop_sources` (where mods and resources drop).
+`drop_sources` (where mods, resources and relics drop).
 
 - `meta.schema_version`: bump `BUNDLE_SCHEMA_VERSION` whenever the tables change shape. The app
   refuses a bundle with a different schema version.
@@ -158,10 +158,10 @@ Every tool reads the bundle, so it works offline. The Tools tab lists them from
 | Tool            | What it does                                                                                                                                                                             | Not covered                                                                                                                           |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Compare items   | Two items side by side, the better stat marked; also opened from the compare button on an item page                                                                                      | Stats an item does not have show a dash                                                                                               |
-| Relic finder    | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge; a wanted list ranks relics to run                                                                            | Drop rates come from the WFCD data, not the live game                                                                                 |
+| Relic finder    | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge and where each relic drops; a wanted list ranks relics to run                                                 | Drop rates come from the WFCD data, not the live game                                                                                 |
 | Farm guide      | Where a mod or resource drops, best chance first, or "No drop data" with a link to its wiki page                                                                                         | Mods and resources only; no enemy or mission pages                                                                                    |
 | Mod builder     | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                                                                                           | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances                                                              |
-| Mastery tracker | Tick what you have mastered by category (press and hold an item to open its page), see points earned, and get the relics to open ranked by expected mastery per opening (Intact chances) | Only Warframes, weapons and Archwing weapons; no companions, Archwings or Necramechs; no import from the game; assumes no relics held |
+| Mastery tracker | Tick what you have mastered by category (press and hold an item to open its page, Back to top on long lists), see points earned, and get the relics to open ranked by expected mastery per opening (Intact chances), with where each relic drops | Gear, companions, sentinels, Archwings, Necramechs, K-Drives, Amps, Zaws and Kitguns; ranks 31–40 count; WFCD lacks a few companions and Kitgun chambers; no Star Chart or Intrinsics; no import from the game; assumes no relics held |
 
 The app colours, the wanted list, mastered items and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
 `user.db`. The mod builder assumes a rank 30 item (capacity 30, or 60 with a Reactor); its polarity
@@ -265,7 +265,7 @@ Next:
   items off by hand when the unofficial endpoint fails.
 - **Phase 4, live data**: run the sync on a schedule (e.g. GitHub Actions) and upload bundles to
   Supabase Storage; the app downloads a bundle once, then fetches only changed pages using the
-  stored revision IDs. More categories: mods, arcanes, resources, Necramechs, Zaw/Kitgun parts,
+  stored revision IDs. More categories: arcanes, resources,
   missions, lore. (Edge Functions run Deno with short time limits: right for the profile lookup,
   not for the crawl.)
 - **Phase 5**: iOS, and a second game to prove the adapter design.

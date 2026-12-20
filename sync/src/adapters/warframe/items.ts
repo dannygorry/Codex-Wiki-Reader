@@ -17,14 +17,38 @@ export interface WfcdItem {
   [key: string]: unknown;
 }
 
+/** The Drifter's Sirocco, which WFCD files as a pistol but the game ranks as an Amp. */
+const SIROCCO = '/Lotus/Weapons/Operator/Pistols/DrifterPistol/DrifterPistolPlayerWeapon';
+
 /** Maps a WFCD record to one of our category IDs, or null to leave it out. */
 export function categoryFor(raw: WfcdItem): string | null {
+  // Each Amp prism earns mastery, though WFCD marks prisms as not masterable.
+  if ((raw.type === 'Amp' && raw.name.endsWith(' Prism')) || raw.uniqueName === SIROCCO) {
+    return 'amps';
+  }
   if (!raw.masterable) return null;
-  if (raw.type?.includes('Component')) return null; // Zaw/Kitgun parts: later phase
+  // Modular items earn mastery once per strike, chamber or board; their other parts do not.
+  switch (raw.type) {
+    case 'Zaw Component':
+      return 'zaws';
+    case 'Kitgun Component':
+      return 'kitguns';
+    case 'K-Drive Component':
+      return 'k-drives';
+    case 'Necramech':
+      return 'necramechs';
+  }
+  if (raw.type?.includes('Component')) return null;
   if (raw.productCategory === 'SentinelWeapons') return 'companion-weapons';
   switch (raw.category) {
     case 'Warframes':
-      return raw.type === 'Warframe' ? 'warframes' : null; // Necramechs: later phase
+      return raw.type === 'Warframe' ? 'warframes' : null;
+    case 'Pets':
+      return 'companions';
+    case 'Sentinels':
+      return 'sentinels';
+    case 'Archwing':
+      return 'archwings';
     case 'Primary':
       return 'primary';
     case 'Secondary':
@@ -52,6 +76,9 @@ export function titleFromWikiUrl(url: string | undefined): string | null {
   }
 }
 
+/** Categories with health, shields and armor rather than weapon stats. */
+const FRAME_LIKE = new Set(['warframes', 'companions', 'sentinels', 'archwings', 'necramechs']);
+
 const pct = (n: unknown) => (typeof n === 'number' ? `${Math.round(n * 1000) / 10}%` : null);
 const num = (n: unknown, digits = 2) =>
   typeof n === 'number' ? String(Math.round(n * 10 ** digits) / 10 ** digits) : null;
@@ -71,7 +98,7 @@ export function quickFactsFor(
     ['Mastery rank', raw.masteryReq !== undefined ? String(raw.masteryReq) : null],
     ['Max rank', maxRank !== null ? String(maxRank) : null],
   ];
-  if (categoryId === 'warframes') {
+  if (FRAME_LIKE.has(categoryId)) {
     return facts([
       ['Health', num(raw.health, 0)],
       ['Shield', num(raw.shield, 0)],
@@ -121,11 +148,21 @@ function scalarStats(raw: WfcdItem): Item['stats'] {
 
 const MELEE_TYPES = new Set(['Melee']);
 
+/** Clearer names than WFCD's for the type line ("Pets", "Zaw Component"). */
+const TYPE_LABELS: Record<string, string> = {
+  companions: 'Companion',
+  zaws: 'Zaw strike',
+  kitguns: 'Kitgun chamber',
+  'k-drives': 'K-Drive board',
+  amps: 'Amp',
+};
+
 export function toSourceItem(raw: WfcdItem, gameId: string): SourceItem | null {
   const categoryId = categoryFor(raw);
   if (!categoryId) return null;
-  const maxRank = raw.maxLevelCap ?? 30;
-  let type = raw.type ?? categoryId;
+  // Necramechs rank to 40 with Forma, like Kuva weapons, but WFCD gives them no level cap.
+  const maxRank = categoryId === 'necramechs' ? 40 : (raw.maxLevelCap ?? 30);
+  let type = TYPE_LABELS[categoryId] ?? raw.type ?? categoryId;
   // WFCD labels a few melee weapons "Rifle"; trust the category instead.
   if (categoryId === 'melee' && !MELEE_TYPES.has(type)) type = 'Melee';
   return {

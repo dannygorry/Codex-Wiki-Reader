@@ -6,7 +6,7 @@ import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
 import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import type { RelicPick } from './mastery';
-import { EraEmblem, RelicRewards, VaultedBadge } from './relicViews';
+import { EraEmblem, RelicDropSources, RelicRewards, VaultedBadge } from './relicViews';
 import { useRelicPicks } from './useRelicPicks';
 
 const SHOWN = 15;
@@ -149,7 +149,10 @@ function PickCard({
         </View>
       </Pressable>
       {expanded ? (
-        <RelicRewards db={db} relicId={pick.relicId} refinement="intact" imageFor={imageFor} />
+        <>
+          <RelicRewards db={db} relicId={pick.relicId} refinement="intact" imageFor={imageFor} />
+          <RelicDropSources db={db} relicName={pick.name} vaulted={pick.vaulted} />
+        </>
       ) : null}
     </View>
   );

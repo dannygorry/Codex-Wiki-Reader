@@ -1,12 +1,25 @@
 import type { Item } from '@codex/shared';
 
-/** The highest rank that earns mastery points toward Mastery Rank. */
-const POINT_RANK_CAP = 30;
+/**
+ * The highest rank that earns mastery points. Kuva, Tenet and Coda weapons, the Paracesis and
+ * Necramechs rank to 40 with Forma, and those extra ranks earn points like the others.
+ */
+const POINT_RANK_CAP = 40;
 
-/** Mastery points for each rank gained: 200 for Warframes, 100 for every other weapon or gear. */
-const pointsPerRank = (categoryId: string): number => (categoryId === 'warframes' ? 200 : 100);
+/** Categories that earn 200 points a rank; weapons, Amps, Zaws and Kitguns earn 100. */
+const DOUBLE_POINT_CATEGORIES = new Set([
+  'warframes',
+  'companions',
+  'sentinels',
+  'archwings',
+  'necramechs',
+  'k-drives',
+]);
 
-/** Mastery points an item gives once fully ranked. Ranks above 30 do not count. */
+const pointsPerRank = (categoryId: string): number =>
+  DOUBLE_POINT_CATEGORIES.has(categoryId) ? 200 : 100;
+
+/** Mastery points an item gives once fully ranked. */
 export function masteryPoints(categoryId: string, maxRank: number | null): number {
   return pointsPerRank(categoryId) * Math.min(maxRank ?? 0, POINT_RANK_CAP);
 }

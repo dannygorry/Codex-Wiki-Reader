@@ -7,9 +7,17 @@ const defs: [id: string, name: string][] = [
   ['primary', 'Primary'],
   ['secondary', 'Secondary'],
   ['melee', 'Melee'],
+  ['zaws', 'Zaws'],
+  ['kitguns', 'Kitguns'],
+  ['companions', 'Companions'],
+  ['sentinels', 'Sentinels'],
+  ['companion-weapons', 'Companion Weapons'],
+  ['archwings', 'Archwings'],
   ['arch-gun', 'Arch-Guns'],
   ['arch-melee', 'Arch-Melee'],
-  ['companion-weapons', 'Companion Weapons'],
+  ['necramechs', 'Necramechs'],
+  ['k-drives', 'K-Drives'],
+  ['amps', 'Amps'],
   ['mods', 'Mods'],
 ];
 

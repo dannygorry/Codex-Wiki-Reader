@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { Item } from '@codex/shared';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Chips } from '../components/Chips';
 import { SearchInput } from '../components/SearchField';
@@ -26,8 +26,14 @@ const TABS: { id: Tab; label: string }[] = [
 const COLUMNS = 3;
 
 /** Tick what you have mastered, see what is left, and which relics to open next. */
+/** How far down the list, in points, before the "Back to top" button shows. */
+const SHOW_TOP_AFTER = 800;
+
 export function MasteryScreen({ gameId }: { gameId: string }) {
   const styles = useStyles();
+  const colors = useColors();
+  const list = useRef<FlatList<Item>>(null);
+  const [showTop, setShowTop] = useState(false);
   const router = useRouter();
   const loaded = useGame(gameId);
   const { width } = useWindowDimensions();
@@ -111,7 +117,7 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
           {left > 0
             ? `${left.toLocaleString()} mastery points still to earn.`
             : 'Everything here is mastered.'}{' '}
-          Companions, Archwings and Necramechs are not in the data.
+          Star Chart nodes and Intrinsics are not counted.
         </Text>
       </View>
       <Segmented tabs={TABS} active={tab} onChange={setTab} />
@@ -168,30 +174,46 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
   );
 
   return (
-    <FlatList
-      data={tab === 'items' ? shown : []}
-      keyExtractor={(i) => i.id}
-      numColumns={COLUMNS}
-      columnWrapperStyle={styles.columns}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        tab === 'items' ? <Text style={styles.note}>No items match.</Text> : undefined
-      }
-      renderItem={({ item }) => (
-        <ItemTile
-          item={item}
-          width={tileWidth}
-          done={mastered.has(item.id)}
-          disabled={saving}
-          imagesEnabled={loaded.game.imagesEnabled}
-          onToggle={() => void change([item.id], !mastered.has(item.id))}
-          onOpen={() => router.push(itemHref(gameId, item.id))}
-        />
-      )}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      initialNumToRender={18}
-    />
+    <View style={styles.screen}>
+      <FlatList
+        ref={list}
+        onScroll={(e) => setShowTop(e.nativeEvent.contentOffset.y > SHOW_TOP_AFTER)}
+        scrollEventThrottle={100}
+        data={tab === 'items' ? shown : []}
+        keyExtractor={(i) => i.id}
+        numColumns={COLUMNS}
+        columnWrapperStyle={styles.columns}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          tab === 'items' ? <Text style={styles.note}>No items match.</Text> : undefined
+        }
+        renderItem={({ item }) => (
+          <ItemTile
+            item={item}
+            width={tileWidth}
+            done={mastered.has(item.id)}
+            disabled={saving}
+            imagesEnabled={loaded.game.imagesEnabled}
+            onToggle={() => void change([item.id], !mastered.has(item.id))}
+            onOpen={() => router.push(itemHref(gameId, item.id))}
+          />
+        )}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={18}
+      />
+      {showTop ? (
+        <Pressable
+          onPress={() => list.current?.scrollToOffset({ offset: 0, animated: true })}
+          style={({ pressed }) => [styles.topButton, pressed && styles.tilePressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Back to top"
+        >
+          <Ionicons name="arrow-up" size={16} color={colors.background} />
+          <Text style={styles.topLabel}>Back to top</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -291,6 +313,25 @@ function ItemTile({
 }
 
 const useStyles = makeStyles((colors) => ({
+  screen: { flex: 1 },
+  topButton: {
+    position: 'absolute',
+    right: space.lg,
+    bottom: space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  topLabel: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.background },
   content: { padding: space.lg, gap: space.sm, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { gap: space.md, marginBottom: space.xs },
   summary: { gap: space.sm },

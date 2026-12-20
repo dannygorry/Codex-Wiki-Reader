@@ -23,14 +23,20 @@ const item = (id: string, categoryId: string, name: string, maxRank: number | nu
 });
 
 describe('masteryPoints', () => {
-  it('gives 200 points per rank to warframes and 100 to other gear', () => {
+  it('gives 200 points per rank to frames, companions and vehicles and 100 to the rest', () => {
     expect(masteryPoints('warframes', 30)).toBe(6000);
-    expect(masteryPoints('primary', 30)).toBe(3000);
+    for (const id of ['companions', 'sentinels', 'archwings', 'k-drives']) {
+      expect(masteryPoints(id, 30)).toBe(6000);
+    }
+    for (const id of ['primary', 'amps', 'zaws', 'kitguns', 'companion-weapons']) {
+      expect(masteryPoints(id, 30)).toBe(3000);
+    }
     expect(masteryPoints('melee', null)).toBe(0);
   });
 
-  it('counts no rank above 30, so a rank 40 weapon is worth the same as a rank 30 one', () => {
-    expect(masteryPoints('primary', 40)).toBe(3000);
+  it('counts ranks 31 to 40 of Kuva weapons and Necramechs', () => {
+    expect(masteryPoints('primary', 40)).toBe(4000);
+    expect(masteryPoints('necramechs', 40)).toBe(8000);
   });
 });
 

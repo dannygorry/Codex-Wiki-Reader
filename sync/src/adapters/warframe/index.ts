@@ -5,6 +5,7 @@ import { warframeCategories } from './categories';
 import {
   dropSourcesFrom,
   modsByName,
+  relicDropRecords,
   modToSourceItem,
   relicsFromWfcd,
   type WfcdMod,
@@ -46,6 +47,11 @@ export const warframeAdapter: GameAdapter = {
         'Arch-Gun',
         'Arch-Melee',
         'SentinelWeapons',
+        'Pets',
+        'Sentinels',
+        'Archwing',
+        // K-Drive boards, Kitgun chambers and Amp prisms are filed under "Misc".
+        'Misc',
       ],
     }) as unknown as WfcdItem[];
     const mods = modsByName([...new Items({ category: ['Mods'] })] as unknown as WfcdMod[]);
@@ -76,6 +82,7 @@ export const warframeAdapter: GameAdapter = {
       [
         ...modsByName(farmable.filter((r) => r.category === 'Mods')),
         ...farmable.filter((r) => r.category !== 'Mods'),
+        ...relicDropRecords(relics),
       ],
       'warframe',
     );

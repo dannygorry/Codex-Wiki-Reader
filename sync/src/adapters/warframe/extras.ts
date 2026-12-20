@@ -8,6 +8,8 @@ export interface WfcdRelic {
   name: string;
   vaulted?: boolean;
   rewards?: { chance: number; rarity: string; item: { name: string } }[];
+  /** Where the relic drops; every refinement record repeats the same list. */
+  drops?: { location: string; type: string; chance?: number; rarity?: string }[];
 }
 
 const REFINEMENT_SUFFIX = / (Intact|Exceptional|Flawless|Radiant)$/;
@@ -167,6 +169,19 @@ export function modsByName(mods: WfcdMod[]): WfcdMod[] {
     if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) best.set(m.name, m);
   }
   return [...best.values()];
+}
+
+/**
+ * One drop record per relic, named as its drops name it ("Meso K9 Relic"), for
+ * `dropSourcesFrom`. Only the Intact record is used: the others repeat its drops.
+ */
+export function relicDropRecords(raw: WfcdRelic[]): WfcdMod[] {
+  return raw
+    .filter((r) => r.name.endsWith(' Intact') && r.drops?.length)
+    .map((r) => {
+      const name = `${r.name.slice(0, -' Intact'.length)} Relic`;
+      return { uniqueName: name, name, drops: r.drops };
+    });
 }
 
 /** "300X Ferrite" → 300. */

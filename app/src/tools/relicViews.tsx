@@ -1,9 +1,10 @@
 import type { Refinement } from '@codex/shared';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
-import { getRelic } from '../data/toolsRepo';
+import { findDropSources, getRelic } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { fonts, makeStyles, radius, space } from '../theme';
 import { eraColor, splitRelicName } from './eras';
@@ -71,6 +72,67 @@ export function RelicRewards({
   );
 }
 
+/** How many drop locations show before "Show all". */
+const SOURCES_SHOWN = 4;
+
+/**
+ * Where a relic drops, best chance first. A vaulted relic no longer drops, so it says so
+ * instead of showing an empty list.
+ */
+export function RelicDropSources({
+  db,
+  relicName,
+  vaulted,
+}: {
+  db: Db;
+  relicName: string;
+  vaulted: boolean;
+}) {
+  const styles = useStyles();
+  const [all, setAll] = useState(false);
+  const name = `${relicName} Relic`;
+  const sources = useQuery(`relic-sources:${name}`, () => findDropSources(db, name));
+  let body;
+  if (sources.status === 'loading') body = <LoadingView />;
+  else if (sources.status === 'error')
+    body = <Text style={styles.meta}>Couldn't load where it drops: {sources.error.message}</Text>;
+  else if (sources.data.length === 0)
+    body = (
+      <Text style={styles.meta}>
+        {vaulted
+          ? 'Vaulted: it no longer drops in missions. Trade for it, or wait for Prime Resurgence.'
+          : 'No drop locations in the data.'}
+      </Text>
+    );
+  else {
+    const shown = all ? sources.data : sources.data.slice(0, SOURCES_SHOWN);
+    const more = sources.data.length - shown.length;
+    body = (
+      <>
+        {shown.map((s, i) => (
+          <View key={`${s.source}|${i}`} style={styles.rewardRow}>
+            <Text style={styles.rewardName} numberOfLines={2}>
+              {s.source}
+            </Text>
+            <Text style={styles.meta}>{s.chance === null ? '—' : formatChance(s.chance)}</Text>
+          </View>
+        ))}
+        {more > 0 ? (
+          <Pressable onPress={() => setAll(true)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.more}>Show all {sources.data.length} places</Text>
+          </Pressable>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <View style={styles.rewards}>
+      <Text style={styles.sectionTitle}>Where to get it</Text>
+      {body}
+    </View>
+  );
+}
+
 export const useRelicStyles = makeStyles((colors) => ({
   card: {
     borderRadius: radius.lg,
@@ -124,4 +186,6 @@ const useStyles = makeStyles((colors) => ({
   },
   rewardName: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  sectionTitle: { fontFamily: fonts.heading, fontSize: 14, color: colors.text },
+  more: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.accent },
 }));

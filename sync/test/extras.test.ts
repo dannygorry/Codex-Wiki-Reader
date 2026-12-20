@@ -4,6 +4,7 @@ import {
   dropSourcesFrom,
   modsByName,
   modToSourceItem,
+  relicDropRecords,
   relicsFromWfcd,
   type WfcdMod,
   type WfcdRelic,
@@ -279,6 +280,33 @@ describe('modsByName', () => {
     const b: WfcdMod = { ...a, uniqueName: '/b', levelStats: [{ stats: ['x'] }] };
     expect(modsByName([a, b])[0]!.uniqueName).toBe('/b');
     expect(modsByName([a, { ...a, uniqueName: '/c' }])[0]!.uniqueName).toBe('/a');
+  });
+});
+
+describe('relicDropRecords', () => {
+  const drop = {
+    location: 'Ceres/Seimeni (Defense), Rotation B',
+    type: 'Meso K9 Relic',
+    chance: 1.47,
+    rarity: 'Rare',
+  };
+
+  it('gives each relic one drop record named "<relic> Relic", from its Intact record', () => {
+    const records = relicDropRecords([
+      { name: 'Meso K9 Intact', drops: [drop] },
+      { name: 'Meso K9 Radiant', drops: [drop] },
+      { name: 'Axi A1 Intact', vaulted: true, drops: [] },
+    ]);
+    expect(records.map((r) => r.name)).toEqual(['Meso K9 Relic']);
+    expect(dropSourcesFrom(records, 'warframe')).toEqual([
+      {
+        gameId: 'warframe',
+        itemName: 'Meso K9 Relic',
+        source: 'Ceres/Seimeni (Defense), Rotation B',
+        rarity: 'Rare',
+        chance: 1.47,
+      },
+    ]);
   });
 });
 

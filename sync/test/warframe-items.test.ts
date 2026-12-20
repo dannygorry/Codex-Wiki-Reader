@@ -3,7 +3,7 @@ import { warframeAdapter } from '../src/adapters/warframe';
 import { categoryFor, titleFromWikiUrl, toSourceItem } from '../src/adapters/warframe/items';
 
 describe('Warframe item mapping', () => {
-  it('maps WFCD categories and leaves out non-masterable items, parts and Necramechs', () => {
+  it('maps WFCD categories and leaves out non-masterable items', () => {
     expect(categoryFor({ uniqueName: 'a', name: 'A', masterable: true, category: 'Primary' })).toBe(
       'primary',
     );
@@ -24,19 +24,92 @@ describe('Warframe item mapping', () => {
         category: 'Warframes',
         type: 'Necramech',
       }),
-    ).toBeNull();
-    expect(
-      categoryFor({
-        uniqueName: 'a',
-        name: 'A',
-        masterable: true,
-        category: 'Melee',
-        type: 'Zaw Component',
-      }),
-    ).toBeNull();
+    ).toBe('necramechs');
     expect(
       categoryFor({ uniqueName: 'a', name: 'A', masterable: false, category: 'Primary' }),
     ).toBeNull();
+  });
+
+  it('maps companions, vehicles and the parts of modular items that earn mastery', () => {
+    const cat = (raw: Partial<Parameters<typeof categoryFor>[0]>) =>
+      categoryFor({ uniqueName: '/x', name: 'X', masterable: true, ...raw });
+    expect(cat({ category: 'Pets', type: 'Pets' })).toBe('companions');
+    expect(cat({ category: 'Sentinels', type: 'Sentinel' })).toBe('sentinels');
+    expect(cat({ category: 'Archwing', type: 'Archwing' })).toBe('archwings');
+    expect(cat({ category: 'Melee', type: 'Zaw Component' })).toBe('zaws');
+    expect(cat({ category: 'Misc', type: 'Kitgun Component' })).toBe('kitguns');
+    expect(cat({ category: 'Misc', type: 'K-Drive Component' })).toBe('k-drives');
+    // Grips, links and loaders earn nothing: WFCD marks them not masterable.
+    expect(cat({ category: 'Melee', type: 'Zaw Component', masterable: false })).toBeNull();
+    expect(cat({ category: 'Pets', type: 'Pet Parts', masterable: false })).toBeNull();
+  });
+
+  it('counts Amp prisms and the Sirocco as Amps, though WFCD marks prisms not masterable', () => {
+    expect(
+      categoryFor({
+        uniqueName: '/p',
+        name: 'Raplak Prism',
+        masterable: false,
+        category: 'Misc',
+        type: 'Amp',
+      }),
+    ).toBe('amps');
+    expect(
+      categoryFor({
+        uniqueName: '/b',
+        name: 'Anspatha Brace',
+        masterable: false,
+        category: 'Misc',
+        type: 'Amp',
+      }),
+    ).toBeNull();
+    expect(
+      categoryFor({
+        uniqueName: '/Lotus/Weapons/Operator/Pistols/DrifterPistol/DrifterPistolPlayerWeapon',
+        name: 'Sirocco',
+        masterable: true,
+        category: 'Primary',
+        type: 'Pistol',
+      }),
+    ).toBe('amps');
+  });
+
+  it('labels companions and modular parts clearly and gives companions frame stats', () => {
+    const { item } = toSourceItem(
+      {
+        uniqueName: '/k',
+        name: 'Helminth Charger',
+        masterable: true,
+        category: 'Pets',
+        type: 'Pets',
+        health: 75,
+      },
+      'warframe',
+    )!;
+    expect(item.type).toBe('Companion');
+    expect(item.quickFacts.find((f) => f.label === 'Health')?.value).toBe('75');
+    const zaw = toSourceItem(
+      {
+        uniqueName: '/z',
+        name: 'Plague Keewar',
+        masterable: true,
+        category: 'Melee',
+        type: 'Zaw Component',
+      },
+      'warframe',
+    )!;
+    expect(zaw.item.type).toBe('Zaw strike');
+    const mech = toSourceItem(
+      {
+        uniqueName: '/m',
+        name: 'Voidrig',
+        masterable: true,
+        category: 'Warframes',
+        type: 'Necramech',
+      },
+      'warframe',
+    )!;
+    expect(mech.item.maxRank).toBe(40);
   });
 
   it('keeps each non-zero damage type as damage.<type> in stats', () => {
