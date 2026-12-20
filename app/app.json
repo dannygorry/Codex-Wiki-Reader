@@ -8,7 +8,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B0E13",
-    "platforms": ["android", "web"],
+    "platforms": [
+      "android",
+      "web"
+    ],
     "android": {
       "package": "app.codexreader",
       "adaptiveIcon": {
@@ -19,7 +22,9 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "experiments": { "typedRoutes": true },
+    "experiments": {
+      "typedRoutes": true
+    },
     "plugins": [
       "expo-router",
       "expo-sqlite",
@@ -29,8 +34,23 @@
       "expo-web-browser",
       [
         "expo-splash-screen",
-        { "backgroundColor": "#0B0E13", "image": "./assets/splash-icon.png", "imageWidth": 160 }
+        {
+          "backgroundColor": "#0B0E13",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "3acdc43c-d936-4a66-9cd4-726789bd9937"
+      }
+    },
+    "owner": "dgordox"
   }
 }

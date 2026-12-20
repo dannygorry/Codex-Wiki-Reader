@@ -9,6 +9,7 @@ import type {
   RelicRow,
 } from '@codex/shared';
 import type { BindValue, Db } from './db';
+import type { PartChance } from '../tools/mastery';
 import type { RelicHit } from '../tools/relics';
 import { toItem } from './repo';
 
@@ -206,4 +207,36 @@ export async function findModsFor(
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/** Every item in a masterable category, in category order, then by name. */
+export async function getMasterableItems(db: Db): Promise<Item[]> {
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT i.* FROM items i JOIN categories c ON c.id = i.category_id
+     WHERE c.masterable = 1
+     ORDER BY c.sort_order, i.name COLLATE NOCASE`,
+    [],
+  );
+  return rows.map(toItem);
+}
+
+/**
+ * Each part of each Prime item with the best Intact chance (a percentage) among the relics
+ * allowed: all of them, or only those not vaulted. A part no allowed relic drops has chance
+ * null, so the part still counts when judging the item.
+ */
+export async function getPrimePartChances(db: Db, includeVaulted: boolean): Promise<PartChance[]> {
+  const rows = await db.getAllAsync<{
+    parentItemId: string;
+    partName: string;
+    chance: number | null;
+  }>(
+    `SELECT w.parent_item_id AS parentItemId, w.item_name AS partName,
+            MAX(CASE WHEN r.vaulted = 0 OR ? THEN w.chance END) AS chance
+     FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
+     WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL
+     GROUP BY w.parent_item_id, w.item_name`,
+    [includeVaulted ? 1 : 0],
+  );
+  return rows;
 }

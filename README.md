@@ -134,7 +134,7 @@ pnpm --filter @codex/app export:android
 | Article       | Header image, quick facts, tabs, folding sections, text size, save, credit and source links |
 | Search tab    | Full-text search (SQLite FTS5) over names and article text, category filters, highlights    |
 | Saved tab     | Saved pages and reading history                                                             |
-| Tools tab     | Compare items, Relic finder, Farm guide, Mod builder (see below)                            |
+| Tools tab     | Compare items, Relic finder, Farm guide, Mod builder, Mastery tracker (see below)           |
 | Games tab     | Back to Home                                                                                |
 
 ### Tools
@@ -142,14 +142,15 @@ pnpm --filter @codex/app export:android
 Every tool reads the bundle, so it works offline. The Tools tab lists them from
 `app/src/tools/registry.ts`; a new tool adds itself there.
 
-| Tool          | What it does                                                                                                  | Not covered                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Compare items | Two items side by side, the better stat marked; also opened from the compare button on an item page           | Stats an item does not have show a dash                                  |
-| Relic finder  | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge; a wanted list ranks relics to run | Drop rates come from the WFCD data, not the live game                    |
-| Farm guide    | Where a mod or resource drops, best chance first, or "No drop data" with a link to its wiki page              | Mods and resources only; no enemy or mission pages                       |
-| Mod builder   | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances |
+| Tool            | What it does                                                                                                                          | Not covered                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Compare items   | Two items side by side, the better stat marked; also opened from the compare button on an item page                                   | Stats an item does not have show a dash                                                                                               |
+| Relic finder    | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge; a wanted list ranks relics to run                         | Drop rates come from the WFCD data, not the live game                                                                                 |
+| Farm guide      | Where a mod or resource drops, best chance first, or "No drop data" with a link to its wiki page                                      | Mods and resources only; no enemy or mission pages                                                                                    |
+| Mod builder     | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                                        | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances                                                              |
+| Mastery tracker | Tick what you have mastered, see points earned, and rank unmastered Prime items by mastery points per expected relic (Intact chances) | Only Warframes, weapons and Archwing weapons; no companions, Archwings or Necramechs; no import from the game; assumes no relics held |
 
-The wanted list and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
+The wanted list, mastered items and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
 `user.db`. The mod builder assumes a rank 30 item (capacity 30, or 60 with a Reactor); its polarity
 and aura rules come from the wiki's Polarity, Aura and Orokin Reactor pages.
 

@@ -35,7 +35,7 @@ export const pageHref = (gameId: string, articleId: string): Href => ({
   params: { gameId, articleId: encodeId(articleId) },
 });
 
-export type ToolId = 'compare' | 'relics' | 'farm' | 'mods';
+export type ToolId = 'compare' | 'relics' | 'farm' | 'mods' | 'mastery';
 
 /** One of the Tools tab's screens. `params` are passed to the tool, e.g. an item to start from. */
 export const toolHref = (

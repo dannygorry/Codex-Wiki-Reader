@@ -6,6 +6,8 @@ import {
   findModsFor,
   findRelicsForPart,
   getRelic,
+  getMasterableItems,
+  getPrimePartChances,
   getRelicHitsForItems,
   searchFarmable,
 } from './toolsRepo';
@@ -309,5 +311,43 @@ describe('findModsFor', () => {
 
   it('returns nothing for a wildcard-only filter', async () => {
     expect(await findModsFor(db, item('Braton Prime', 'Rifle', 'primary'), '%')).toEqual([]);
+  });
+});
+
+describe('mastery queries', () => {
+  const db = openMemoryDb(`
+    INSERT INTO games VALUES ('g','G','W','https://w','L','u',0,1);
+    INSERT INTO categories VALUES ('c2','g','Second','gear',2,1), ('c1','g','First','gear',1,1), ('mods','g','Mods','gear',3,0);
+    INSERT INTO items (id,game_id,category_id,name,type,mastery_req,max_rank,image_url,article_id,quick_facts,stats)
+      VALUES ('/z','g','c2','Zed','T',0,30,NULL,NULL,'[]','{}'),
+             ('/b','g','c1','Beta','T',0,30,NULL,NULL,'[]','{}'),
+             ('/a','g','c1','alpha','T',0,30,NULL,NULL,'[]','{}'),
+             ('/m','g','mods','Serration','T',0,10,NULL,NULL,'[]','{}');
+    INSERT INTO relics VALUES ('Axi A1','g','Axi A1','Axi',1), ('Lith B2','g','Lith B2','Lith',0);
+    INSERT INTO relic_rewards VALUES
+      ('Axi A1','intact','Beta Prime Barrel','/b','Common',30),
+      ('Lith B2','intact','Beta Prime Barrel','/b','Uncommon',11),
+      ('Axi A1','intact','Beta Prime Stock','/b','Rare',2),
+      ('Axi A1','radiant','Beta Prime Stock','/b','Rare',10),
+      ('Axi A1','intact','Forma Blueprint',NULL,'Common',25.33);
+  `);
+  afterAll(() => db.close());
+
+  it('lists the items of masterable categories only, in category then name order', async () => {
+    expect((await getMasterableItems(db)).map((i) => i.name)).toEqual(['alpha', 'Beta', 'Zed']);
+  });
+
+  it('gives the best Intact chance among live relics, or among all with the vaulted switch', async () => {
+    const live = await getPrimePartChances(db, false);
+    expect(live).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Barrel', chance: 11 });
+    const all = await getPrimePartChances(db, true);
+    expect(all).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Barrel', chance: 30 });
+  });
+
+  it('gives null for a part only vaulted relics drop, ignores other refinements and parentless rewards', async () => {
+    const live = await getPrimePartChances(db, false);
+    expect(live).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Stock', chance: null });
+    expect(live.filter((p) => p.partName === 'Beta Prime Stock')).toHaveLength(1);
+    expect(live.some((p) => p.partName === 'Forma Blueprint')).toBe(false);
   });
 });

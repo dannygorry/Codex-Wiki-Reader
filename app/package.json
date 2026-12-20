@@ -6,6 +6,7 @@
   "scripts": {
     "ensure-bundle": "node scripts/ensure-bundle.mjs",
     "postinstall": "node scripts/ensure-bundle.mjs",
+    "eas-build-post-install": "node scripts/fetch-bundle.mjs",
     "start": "node scripts/ensure-bundle.mjs && expo start",
     "android": "node scripts/ensure-bundle.mjs && expo start --android",
     "export:android": "node scripts/ensure-bundle.mjs && expo export --platform android",

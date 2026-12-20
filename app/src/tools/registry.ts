@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import type { ToolId } from '../navigation';
 import { CompareScreen } from './CompareScreen';
 import { FarmScreen } from './FarmScreen';
+import { MasteryScreen } from './MasteryScreen';
 import { ModBuilderScreen } from './ModBuilderScreen';
 import { RelicsScreen } from './RelicsScreen';
 
@@ -45,5 +46,12 @@ export const TOOLS: ToolDef[] = [
     blurb: 'Fill the mod slots, check capacity and see the modded stats.',
     icon: 'construct-outline',
     Screen: ModBuilderScreen,
+  },
+  {
+    id: 'mastery',
+    title: 'Mastery tracker',
+    blurb: 'Tick what you have mastered and plan the best relics to open.',
+    icon: 'ribbon-outline',
+    Screen: MasteryScreen,
   },
 ];
