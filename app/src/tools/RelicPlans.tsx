@@ -4,24 +4,14 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
-import { getPrimePartChances, getPrimeRelicParts } from '../data/toolsRepo';
-import { useQuery } from '../data/useQuery';
 import { colors, fonts, radius, space } from '../theme';
-import { rankPrimes, rankRelics, type RelicPick } from './mastery';
-import { RelicRewards, VaultedBadge } from './relicViews';
+import type { RelicPick } from './mastery';
+import { EraEmblem, RelicRewards, VaultedBadge } from './relicViews';
+import { useRelicPicks } from './useRelicPicks';
 
 const SHOWN = 15;
 /** Item pictures shown on a relic card before "+N". */
 const FACES = 5;
-
-/** Each relic era's metal, so eras can be told apart at a glance. */
-const ERA_COLORS: Record<string, string> = {
-  Lith: '#C2875A',
-  Meso: '#AEB8C4',
-  Neo: '#D8B65A',
-  Axi: '#8FD0E0',
-  Requiem: '#D46A6A',
-};
 
 /** The relics that bring the most mastery per opening, given what is not mastered yet. */
 export function RelicPlans({
@@ -37,17 +27,8 @@ export function RelicPlans({
 }) {
   const [showVaulted, setShowVaulted] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const data = useQuery(`mastery-relics:${showVaulted}`, async () => ({
-    chances: await getPrimePartChances(db, showVaulted),
-    parts: await getPrimeRelicParts(db, showVaulted),
-  }));
-  const picks = useMemo(
-    () =>
-      data.status === 'ready'
-        ? rankRelics(rankPrimes(items, data.data.chances, mastered), data.data.parts)
-        : [],
-    [items, data, mastered],
-  );
+  const data = useRelicPicks(db, items, mastered, showVaulted);
+  const picks = data.status === 'ready' ? data.data : [];
   const images = useMemo(() => new Map(items.map((i) => [i.id, i.imageUrl])), [items]);
   const imageFor = useCallback(
     (id: string | null) => (imagesEnabled && id ? (images.get(id) ?? null) : null),
@@ -115,9 +96,6 @@ function PickCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const era = pick.name.split(' ')[0] ?? '';
-  const eraColor = ERA_COLORS[era] ?? colors.textMuted;
-  const code = pick.name.slice(era.length).trim();
   const extra = pick.items.length - FACES;
   return (
     <View style={[styles.card, expanded && styles.cardOpen]}>
@@ -129,10 +107,7 @@ function PickCard({
         style={({ pressed }) => [styles.cardBody, pressed && styles.pressed]}
       >
         <View style={styles.top}>
-          <View style={[styles.emblem, { borderColor: eraColor }]}>
-            <Text style={[styles.emblemEra, { color: eraColor }]}>{era}</Text>
-            <Text style={styles.emblemCode}>{code}</Text>
-          </View>
+          <EraEmblem relicName={pick.name} />
           <View style={styles.titleBlock}>
             <View style={styles.nameRow}>
               <Text style={styles.name}>{pick.name} Relic</Text>
@@ -194,17 +169,6 @@ const styles = StyleSheet.create({
   cardBody: { padding: space.md, gap: space.md },
   pressed: { opacity: 0.7 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  emblem: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceRaised,
-  },
-  emblemEra: { fontFamily: fonts.heading, fontSize: 10 },
-  emblemCode: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.text },
   titleBlock: { flex: 1, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   name: { fontFamily: fonts.heading, fontSize: 16, color: colors.text },

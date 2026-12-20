@@ -6,10 +6,28 @@ import type { Db } from '../data/db';
 import { getRelic } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { colors, fonts, radius, space } from '../theme';
+import { eraColor, splitRelicName } from './eras';
 import { formatChance } from './relics';
 
 export function VaultedBadge() {
   return <Text style={styles.vaulted}>Vaulted</Text>;
+}
+
+/** A round badge in the era's colour with the relic's code, e.g. "Meso" over "Y2". */
+export function EraEmblem({ relicName, size = 52 }: { relicName: string; size?: number }) {
+  const { era, code } = splitRelicName(relicName);
+  const tint = eraColor(era);
+  return (
+    <View
+      style={[
+        styles.emblem,
+        { width: size, height: size, borderRadius: size / 2, borderColor: tint },
+      ]}
+    >
+      <Text style={[styles.emblemEra, { color: tint }]}>{era}</Text>
+      <Text style={styles.emblemCode}>{code}</Text>
+    </View>
+  );
 }
 
 /**
@@ -68,6 +86,14 @@ export const relicStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  emblem: {
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceRaised,
+  },
+  emblemEra: { fontFamily: fonts.heading, fontSize: 10 },
+  emblemCode: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.text },
   vaulted: {
     fontFamily: fonts.bodyMedium,
     fontSize: 11,

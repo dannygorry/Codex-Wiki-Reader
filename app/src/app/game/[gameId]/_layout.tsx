@@ -7,6 +7,7 @@ export default function GameLayout() {
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="sections" options={{ title: 'All sections' }} />
+      <Stack.Screen name="fissures" options={{ title: 'Fissures' }} />
     </Stack>
   );
 }

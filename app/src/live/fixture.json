@@ -1,0 +1,209 @@
+{
+  "timestamp": "2026-12-20T12:47:06.000Z",
+  "fissures": [
+    {
+      "id": "6b27b69ac6868725bd524359",
+      "activation": "2026-12-20T11:06:02.635Z",
+      "expiry": "2026-12-20T12:56:27.114Z",
+      "node": "Belenus (Void)",
+      "missionType": "Defense",
+      "missionTypeKey": "Defense",
+      "enemy": "Orokin",
+      "enemyKey": "Orokin",
+      "nodeKey": "Belenus (Void)",
+      "tier": "Axi",
+      "tierNum": 4,
+      "isStorm": false,
+      "isHard": true
+    },
+    {
+      "id": "6b27b80299cd650c4f807a28",
+      "activation": "2026-12-20T11:12:02.293Z",
+      "expiry": "2026-12-20T13:05:11.277Z",
+      "node": "Bode (Ceres)",
+      "missionType": "Spy",
+      "missionTypeKey": "Spy",
+      "enemy": "Grineer",
+      "enemyKey": "Grineer",
+      "nodeKey": "Bode (Ceres)",
+      "tier": "Meso",
+      "tierNum": 2,
+      "isStorm": false,
+      "isHard": true
+    },
+    {
+      "id": "6b27b87a9cac2a0995c883f8",
+      "activation": "2026-12-20T11:14:02.813Z",
+      "expiry": "2026-12-20T12:51:56.915Z",
+      "node": "Solium (Eris)",
+      "missionType": "Mobile Defense",
+      "missionTypeKey": "Mobile Defense",
+      "enemy": "Infested",
+      "enemyKey": "Infested",
+      "nodeKey": "Solium (Eris)",
+      "tier": "Axi",
+      "tierNum": 4,
+      "isStorm": false,
+      "isHard": false
+    },
+    {
+      "id": "6b27b92e61a56f0f3b11390a",
+      "activation": "2026-12-20T11:17:02.601Z",
+      "expiry": "2026-12-20T12:56:44.735Z",
+      "node": "Morax (Europa)",
+      "missionType": "Mobile Defense",
+      "missionTypeKey": "Mobile Defense",
+      "enemy": "Corpus",
+      "enemyKey": "Corpus",
+      "nodeKey": "Morax (Europa)",
+      "tier": "Neo",
+      "tierNum": 3,
+      "isStorm": false,
+      "isHard": true
+    },
+    {
+      "id": "6b27bb4a885c303a4d839624",
+      "activation": "2026-12-20T11:26:02.596Z",
+      "expiry": "2026-12-20T13:02:11.297Z",
+      "node": "Carme (Jupiter)",
+      "missionType": "Mobile Defense",
+      "missionTypeKey": "Mobile Defense",
+      "enemy": "Corpus",
+      "enemyKey": "Corpus",
+      "nodeKey": "Carme (Jupiter)",
+      "tier": "Meso",
+      "tierNum": 2,
+      "isStorm": false,
+      "isHard": false
+    },
+    {
+      "id": "6b27c0ea8364f626b5d3b4ff",
+      "activation": "2026-12-20T11:50:02.894Z",
+      "expiry": "2026-12-20T13:48:33.050Z",
+      "node": "Tamu (Kuva Fortress)",
+      "missionType": "Disruption",
+      "missionTypeKey": "Disruption",
+      "enemy": "Grineer",
+      "enemyKey": "Grineer",
+      "nodeKey": "Tamu (Kuva Fortress)",
+      "tier": "Requiem",
+      "tierNum": 5,
+      "isStorm": false,
+      "isHard": true
+    },
+    {
+      "id": "6b27c217003ef2a517e98b30",
+      "activation": "2026-12-20T11:55:03.027Z",
+      "expiry": "2026-12-20T12:56:32.645Z",
+      "node": "Pago (Kuva Fortress)",
+      "missionType": "Spy",
+      "missionTypeKey": "Spy",
+      "enemy": "Grineer",
+      "enemyKey": "Grineer",
+      "nodeKey": "Pago (Kuva Fortress)",
+      "tier": "Requiem",
+      "tierNum": 5,
+      "isStorm": false,
+      "isHard": false
+    },
+    {
+      "id": "6b27b0833b9483afa05a0395",
+      "activation": "2026-12-20T11:20:03.351Z",
+      "expiry": "2026-12-20T12:50:03.351Z",
+      "node": "Korm's Belt (Earth)",
+      "missionType": "Skirmish",
+      "missionTypeKey": "Skirmish",
+      "enemy": "Grineer",
+      "enemyKey": "Grineer",
+      "nodeKey": "Korm's Belt (Earth)",
+      "tier": "Lith",
+      "tierNum": 1,
+      "isStorm": true,
+      "isHard": false
+    }
+  ],
+  "sortie": {
+    "id": "6b26b48f02f8a5fed1e4fcb0",
+    "activation": "2026-12-19T17:00:00.000Z",
+    "expiry": "2026-12-20T17:00:00.000Z",
+    "rewardPool": "Sortie Rewards",
+    "variants": [
+      {
+        "missionType": "Spy",
+        "missionTypeKey": "Spy",
+        "modifier": "Energy Reduction",
+        "modifierDescription": "Maximum Warframe Energy capacity is quartered. Energy Siphon is less effective.",
+        "node": "Palus (Pluto)",
+        "nodeKey": "Palus (Pluto)"
+      },
+      {
+        "missionType": "Rescue",
+        "missionTypeKey": "Rescue",
+        "modifier": "Enhanced Enemy Shields",
+        "modifierDescription": "Enemies have vastly Improved Shields. Magnetic Procs are advised.",
+        "node": "E Gate (Venus)",
+        "nodeKey": "E Gate (Venus)"
+      },
+      {
+        "missionType": "Defense",
+        "missionTypeKey": "Defense",
+        "modifier": "Eximus Stronghold",
+        "modifierDescription": "Eximus units have a much higher spawn rate in this mission. Some of their auras stack.",
+        "node": "Carme (Jupiter)",
+        "nodeKey": "Carme (Jupiter)"
+      }
+    ],
+    "missions": [],
+    "boss": "Ambulas",
+    "faction": "Corpus",
+    "factionKey": "Corpus"
+  },
+  "voidTrader": {
+    "id": "5d1e07a0a38e4a4fdd7cefca",
+    "activation": "2026-12-25T14:00:00.000Z",
+    "expiry": "2026-12-27T14:00:00.000Z",
+    "character": "Baro Ki'Teer",
+    "location": "Kronia Relay (Saturn)",
+    "inventory": [],
+    "psId": "5d1e07a0a38e4a4fdd7cefca0",
+    "initialStart": "1970-01-01T00:00:00.000Z",
+    "schedule": []
+  },
+  "cetusCycle": {
+    "id": "cetusCycle1797775860000",
+    "activation": "2026-12-20T12:31:00.000Z",
+    "expiry": "2026-12-20T14:11:00.000Z",
+    "isDay": true,
+    "state": "day",
+    "timeLeft": "1h 22m 59s",
+    "isCetus": true
+  },
+  "vallisCycle": {
+    "id": "vallisCycle1797770760000",
+    "activation": "2026-12-20T12:46:00.000Z",
+    "expiry": "2026-12-20T13:06:48.000Z",
+    "isWarm": false,
+    "state": "cold"
+  },
+  "cambionCycle": {
+    "id": "cambionCycle1797775860000",
+    "activation": "2026-12-20T12:31:00.000Z",
+    "expiry": "2026-12-20T14:11:00.000Z",
+    "timeLeft": "1h 22m 59s",
+    "state": "fass"
+  },
+  "zarimanCycle": {
+    "id": "zarimanCycle1797778860000",
+    "activation": "2026-12-20T12:31:00.000Z",
+    "expiry": "2026-12-20T15:01:00.000Z",
+    "isCorpus": true,
+    "state": "corpus",
+    "timeLeft": "2h 12m 53s"
+  },
+  "duviriCycle": {
+    "id": "duviriCyclesorrow1797775200000",
+    "activation": "2026-12-20T12:00:00.000Z",
+    "expiry": "2026-12-20T14:00:00.000Z",
+    "state": "sorrow"
+  }
+}

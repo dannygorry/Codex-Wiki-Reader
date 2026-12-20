@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs, useLocalSearchParams, useRouter } from 'expo-router';
+import { Tabs, useLocalSearchParams } from 'expo-router';
 import { GameIdContext } from '../../../../data/GameIdContext';
 import { colors, fonts } from '../../../../theme';
 
@@ -12,7 +12,6 @@ const icon =
   );
 
 export default function GameTabs() {
-  const router = useRouter();
   const { gameId } = useLocalSearchParams<{ gameId: string }>();
   return (
     <GameIdContext.Provider value={gameId}>
@@ -26,13 +25,14 @@ export default function GameTabs() {
           tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: 11 },
         }}
       >
+        <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline') }} />
         <Tabs.Screen
-          name="index"
-          options={{ title: 'Browse', tabBarIcon: icon('compass-outline') }}
+          name="mastery"
+          options={{ title: 'Mastery', tabBarIcon: icon('ribbon-outline') }}
         />
         <Tabs.Screen
-          name="search"
-          options={{ title: 'Search', tabBarIcon: icon('search-outline') }}
+          name="database"
+          options={{ title: 'Database', tabBarIcon: icon('library-outline') }}
         />
         <Tabs.Screen
           name="tools"
@@ -42,17 +42,8 @@ export default function GameTabs() {
           name="saved"
           options={{ title: 'Saved', tabBarIcon: icon('bookmark-outline') }}
         />
-        <Tabs.Screen
-          name="games"
-          options={{ title: 'Games', tabBarIcon: icon('grid-outline') }}
-          listeners={{
-            // "Games" goes back to Home rather than showing a screen of its own.
-            tabPress: (e) => {
-              e.preventDefault();
-              router.dismissTo('/');
-            },
-          }}
-        />
+        {/* Search opens from the search boxes on Home and Database, not from the tab bar. */}
+        <Tabs.Screen name="search" options={{ title: 'Search', href: null }} />
       </Tabs>
     </GameIdContext.Provider>
   );

@@ -1,7 +1,9 @@
 # Codex
 
-An easy-to-read, offline-first mobile reader for game wikis. Warframe is the first game; the code is
-built so that adding another game means writing one adapter.
+A Warframe companion app: live world state (fissures, Baro Ki'Teer, open-world cycles, the sortie)
+next to your own progress (mastery, and the best relics to open), with an offline database of
+items and wiki articles behind them. The data layer and sync still support other games through
+adapters, but the app shows Warframe only.
 
 Phase 1 (this repo today): monorepo, the Warframe sync job, and an Android app that shows
 **Hub → Category list → Article** from a local data bundle.
@@ -127,15 +129,25 @@ pnpm --filter @codex/app export:android
 
 | Screen        | What it does                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------- |
-| Home          | Pinned games (star to pin/unpin), search across all wikis, "Continue reading"               |
-| Browse tab    | Game hub: search, Continue reading, Popular pages, category tiles with artwork              |
+| Home tab      | Live world state and progress: best relic to open, fissures, cycles, sortie, Baro, mastery  |
+| Fissures      | Every open fissure by Normal / Steel Path / Void Storm and era; your relics' eras marked    |
+| Mastery tab   | The Mastery tracker (see Tools below)                                                       |
+| Database tab  | Search, Continue reading, Popular pages, category tiles with artwork                        |
 | All sections  | Every category, grouped (Gear, Upgrades, Items & crafting, World, …)                        |
 | Category list | Items with rank badges; Mastered / To master filters arrive with mastery tracking           |
 | Article       | Header image, quick facts, tabs, folding sections, text size, save, credit and source links |
-| Search tab    | Full-text search (SQLite FTS5) over names and article text, category filters, highlights    |
+| Search        | Full-text search (SQLite FTS5), from the Home and Database search boxes; not on web preview |
 | Saved tab     | Saved pages and reading history                                                             |
 | Tools tab     | Compare items, Relic finder, Farm guide, Mod builder, Mastery tracker (see below)           |
-| Games tab     | Back to Home                                                                                |
+
+### Live world state
+
+The app reads `https://api.warframestat.us/pc/?language=en` (one feed serves every platform since
+crossplay) through `app/src/live/worldState.ts` only; screens use its parsed types. The last copy
+is kept in the key-value store (`live:worldstate:warframe`), so Home still shows data offline, with
+its age. It refreshes on start, on return to the app, on pull-to-refresh and when a shown timer
+ends, at most once a minute unless pulled. Cetus, Orb Vallis and Cambion Drift are rolled forward
+on the device when the feed lags behind their end time.
 
 ### Tools
 

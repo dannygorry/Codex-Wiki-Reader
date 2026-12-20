@@ -14,6 +14,9 @@ export function decodeId(encoded: string): string {
   return decodeURIComponent(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
 }
 
+/** The one game the app shows. The data layer still supports others. */
+export const COMPANION_GAME_ID = 'warframe';
+
 export const hubHref = (gameId: string): Href => ({
   pathname: '/game/[gameId]',
   params: { gameId },
