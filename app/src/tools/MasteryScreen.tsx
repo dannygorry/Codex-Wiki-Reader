@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { Item } from '@codex/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Chips } from '../components/Chips';
@@ -11,6 +12,7 @@ import { listMastered, setMastered } from '../data/masteryStore';
 import { getCategories } from '../data/repo';
 import { getMasterableItems } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
+import { itemHref } from '../navigation';
 import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { masteryPoints, progress } from './mastery';
 import { RelicPlans } from './RelicPlans';
@@ -26,6 +28,7 @@ const COLUMNS = 3;
 /** Tick what you have mastered, see what is left, and which relics to open next. */
 export function MasteryScreen({ gameId }: { gameId: string }) {
   const styles = useStyles();
+  const router = useRouter();
   const loaded = useGame(gameId);
   const { width } = useWindowDimensions();
   const data = useQuery(loaded ? 'mastery-data' : null, async () => ({
@@ -136,7 +139,9 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
               setConfirming(false);
             }}
           />
-          <Text style={styles.note}>Tap an item to mark it mastered.</Text>
+          <Text style={styles.note}>
+            Tap an item to mark it mastered. Press and hold to open its page.
+          </Text>
           {failed ? <Text style={styles.error}>Couldn't save. Try again.</Text> : null}
           {category !== 'all' && inCategory.length > 0 ? (
             confirming ? (
@@ -180,6 +185,7 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
           disabled={saving}
           imagesEnabled={loaded.game.imagesEnabled}
           onToggle={() => void change([item.id], !mastered.has(item.id))}
+          onOpen={() => router.push(itemHref(gameId, item.id))}
         />
       )}
       contentContainerStyle={styles.content}
@@ -219,7 +225,10 @@ function Segmented<T extends string>({
   );
 }
 
-/** A picture tile: dimmed until mastered, then lit with a check. Tapping toggles it. */
+/**
+ * A picture tile: dimmed until mastered, then lit with a check. Tapping toggles it; pressing and
+ * holding opens the item's page.
+ */
 function ItemTile({
   item,
   width,
@@ -227,6 +236,7 @@ function ItemTile({
   disabled,
   imagesEnabled,
   onToggle,
+  onOpen,
 }: {
   item: Item;
   width: number;
@@ -234,13 +244,20 @@ function ItemTile({
   disabled: boolean;
   imagesEnabled: boolean;
   onToggle: () => void;
+  onOpen: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
   return (
     <Pressable
       onPress={onToggle}
+      onLongPress={onOpen}
+      delayLongPress={400}
       disabled={disabled}
+      accessibilityActions={[{ name: 'open', label: 'Open page' }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'open') onOpen();
+      }}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done, disabled }}
       accessibilityLabel={`${item.name} mastered`}
