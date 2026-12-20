@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { Item } from '@codex/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Chips } from '../components/Chips';
 import { SearchInput } from '../components/SearchField';
 import { LoadingView } from '../components/StateView';
+import { Thumb } from '../components/Thumb';
 import { useGame } from '../data/BundleProvider';
 import { listMastered, setMastered } from '../data/masteryStore';
 import { getCategories } from '../data/repo';
@@ -19,10 +21,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'items', label: 'My items' },
   { id: 'relics', label: 'Relics to open' },
 ];
+const COLUMNS = 3;
 
 /** Tick what you have mastered, see what is left, and which relics to open next. */
 export function MasteryScreen({ gameId }: { gameId: string }) {
   const loaded = useGame(gameId);
+  const { width } = useWindowDimensions();
   const data = useQuery(loaded ? 'mastery-data' : null, async () => ({
     items: await getMasterableItems(loaded!.db),
     categories: (await getCategories(loaded!.db)).filter((c) => c.masterable),
@@ -70,41 +74,59 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
     }
   };
 
+  const countIn = (id: string) => {
+    const own = id === 'all' ? items : items.filter((i) => i.categoryId === id);
+    return `${own.filter((i) => mastered.has(i.id)).length}/${own.length}`;
+  };
+  const chips = [
+    { id: 'all', label: `All ${countIn('all')}` },
+    ...data.data.categories.map((c) => ({ id: c.id, label: `${c.name} ${countIn(c.id)}` })),
+  ];
   const inCategory = items.filter((i) => i.categoryId === category && !mastered.has(i.id));
   const categoryName = data.data.categories.find((c) => c.id === category)?.name;
-  const chips = [
-    { id: 'all', label: 'All' },
-    ...data.data.categories.map((c) => ({ id: c.id, label: c.name })),
-  ];
+  const left = stats.totalPoints - stats.points;
+  const percent = stats.totalPoints ? (stats.points / stats.totalPoints) * 100 : 0;
+  const tileWidth = (Math.min(width, 720) - space.lg * 2 - space.sm * (COLUMNS - 1)) / COLUMNS;
 
   const header = (
     <View style={styles.header}>
       <View style={styles.summary}>
-        <Text style={styles.big}>
-          {stats.done} of {stats.total} mastered
-        </Text>
-        <Text style={styles.note}>
-          {stats.points.toLocaleString()} of {stats.totalPoints.toLocaleString()} mastery points
-        </Text>
+        <View style={styles.summaryTop}>
+          <Text style={styles.big}>
+            {stats.done}
+            <Text style={styles.bigOf}> / {stats.total} mastered</Text>
+          </Text>
+          <Text style={styles.percent}>
+            {percent < 10 ? Math.floor(percent * 10) / 10 : Math.floor(percent)}%
+          </Text>
+        </View>
         <View style={styles.bar}>
-          <View
-            style={[
-              styles.fill,
-              { width: `${stats.totalPoints ? (stats.points / stats.totalPoints) * 100 : 0}%` },
-            ]}
-          />
+          <View style={[styles.fill, { width: `${percent}%` }]} />
         </View>
         <Text style={styles.note}>
-          Covers Warframes, weapons and Archwing weapons only. Companions, Archwings, Necramechs and
-          similar are not in the data.
+          {left > 0
+            ? `${left.toLocaleString()} mastery points still to earn.`
+            : 'Everything here is mastered.'}{' '}
+          Companions, Archwings and Necramechs are not in the data.
         </Text>
       </View>
-      <Chips chips={TABS} active={tab} onChange={(id) => setTab(id as Tab)} />
+      <Segmented tabs={TABS} active={tab} onChange={setTab} />
       {tab === 'relics' ? (
-        <RelicPlans db={loaded.db} items={items} mastered={mastered} />
+        <RelicPlans
+          db={loaded.db}
+          items={items}
+          mastered={mastered}
+          imagesEnabled={loaded.game.imagesEnabled}
+        />
       ) : (
         <>
-          <Text style={styles.heading}>Category</Text>
+          <SearchInput
+            value={text}
+            onChangeText={setText}
+            onClear={() => setText('')}
+            placeholder="Search items"
+            accessibilityLabel="Search items"
+          />
           <Chips
             chips={chips}
             active={category}
@@ -113,35 +135,29 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
               setConfirming(false);
             }}
           />
-          <SearchInput
-            value={text}
-            onChangeText={setText}
-            onClear={() => setText('')}
-            placeholder="Search items"
-            accessibilityLabel="Search items"
-          />
+          <Text style={styles.note}>Tap an item to mark it mastered.</Text>
+          {failed ? <Text style={styles.error}>Couldn't save. Try again.</Text> : null}
+          {category !== 'all' && inCategory.length > 0 ? (
+            confirming ? (
+              <ToolButton
+                label={`Confirm: mark ${inCategory.length} as mastered`}
+                loading={saving}
+                onPress={() =>
+                  void change(
+                    inCategory.map((i) => i.id),
+                    true,
+                  )
+                }
+              />
+            ) : (
+              <ToolButton
+                label={`Mark all ${categoryName ?? 'items'} as mastered`}
+                onPress={() => setConfirming(true)}
+              />
+            )
+          ) : null}
         </>
       )}
-      {failed ? <Text style={styles.error}>Couldn't save. Try again.</Text> : null}
-      {tab === 'items' && category !== 'all' && inCategory.length > 0 ? (
-        confirming ? (
-          <ToolButton
-            label={`Confirm: mark ${inCategory.length} as mastered`}
-            loading={saving}
-            onPress={() =>
-              void change(
-                inCategory.map((i) => i.id),
-                true,
-              )
-            }
-          />
-        ) : (
-          <ToolButton
-            label={`Mark all in ${categoryName ?? 'category'} as mastered`}
-            onPress={() => setConfirming(true)}
-          />
-        )
-      ) : null}
     </View>
   );
 
@@ -149,83 +165,158 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
     <FlatList
       data={tab === 'items' ? shown : []}
       keyExtractor={(i) => i.id}
+      numColumns={COLUMNS}
+      columnWrapperStyle={styles.columns}
       ListHeaderComponent={header}
       ListEmptyComponent={
         tab === 'items' ? <Text style={styles.note}>No items match.</Text> : undefined
       }
       renderItem={({ item }) => (
-        <ItemRow
+        <ItemTile
           item={item}
+          width={tileWidth}
           done={mastered.has(item.id)}
           disabled={saving}
-          onChange={(v) => void change([item.id], v)}
+          imagesEnabled={loaded.game.imagesEnabled}
+          onToggle={() => void change([item.id], !mastered.has(item.id))}
         />
       )}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      initialNumToRender={20}
+      initialNumToRender={18}
     />
   );
 }
 
-function ItemRow({
-  item,
-  done,
-  disabled,
+function Segmented<T extends string>({
+  tabs,
+  active,
   onChange,
 }: {
-  item: Item;
-  done: boolean;
-  disabled: boolean;
-  onChange: (value: boolean) => void;
+  tabs: { id: T; label: string }[];
+  active: T;
+  onChange: (id: T) => void;
 }) {
   return (
-    <View style={styles.row}>
-      <View style={styles.rowText}>
-        <Text style={styles.name} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={styles.detail}>
-          {item.type} · {masteryPoints(item.categoryId, item.maxRank).toLocaleString()} points
-        </Text>
-      </View>
-      <Switch
-        value={done}
-        disabled={disabled}
-        onValueChange={onChange}
-        accessibilityLabel={`${item.name} mastered`}
-        trackColor={{ true: colors.accent }}
-      />
+    <View style={styles.segmented} accessibilityRole="tablist">
+      {tabs.map((t) => {
+        const selected = t.id === active;
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => onChange(t.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            style={[styles.segment, selected && styles.segmentOn]}
+          >
+            <Text style={[styles.segmentLabel, selected && styles.segmentLabelOn]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
+/** A picture tile: dimmed until mastered, then lit with a check. Tapping toggles it. */
+function ItemTile({
+  item,
+  width,
+  done,
+  disabled,
+  imagesEnabled,
+  onToggle,
+}: {
+  item: Item;
+  width: number;
+  done: boolean;
+  disabled: boolean;
+  imagesEnabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done, disabled }}
+      accessibilityLabel={`${item.name} mastered`}
+      style={({ pressed }) => [
+        styles.tile,
+        { width },
+        done && styles.tileDone,
+        pressed && styles.tilePressed,
+      ]}
+    >
+      <Thumb
+        name={item.name}
+        imageUrl={item.imageUrl}
+        size={width - space.sm * 2}
+        imagesEnabled={imagesEnabled}
+        style={[styles.tileImage, !done && styles.tileImageDim]}
+      />
+      {done ? (
+        <View style={styles.check}>
+          <Ionicons name="checkmark" size={14} color={colors.background} />
+        </View>
+      ) : null}
+      <Text style={[styles.tileName, !done && styles.tileNameDim]} numberOfLines={2}>
+        {item.name}
+      </Text>
+      <Text style={styles.tilePoints}>
+        {masteryPoints(item.categoryId, item.maxRank).toLocaleString()} pts
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.sm },
-  header: { gap: space.md, marginBottom: space.sm },
-  summary: { gap: space.xs },
-  big: { fontFamily: fonts.heading, fontSize: 22, color: colors.text },
-  heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent },
-  note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger, padding: space.lg },
-  bar: {
-    height: 8,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  fill: { height: 8, backgroundColor: colors.accent },
-  row: {
+  content: { padding: space.lg, gap: space.sm, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  header: { gap: space.md, marginBottom: space.xs },
+  summary: { gap: space.sm },
+  summaryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  big: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.text },
+  bigOf: { fontFamily: fonts.heading, fontSize: 16, color: colors.textMuted },
+  percent: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.accent },
+  note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  segmented: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
+    padding: 3,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  rowText: { flex: 1, gap: 2 },
-  name: { fontFamily: fonts.heading, fontSize: 15, color: colors.text },
-  detail: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  segment: { flex: 1, paddingVertical: 9, borderRadius: radius.md, alignItems: 'center' },
+  segmentOn: { backgroundColor: colors.surfaceRaised },
+  segmentLabel: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
+  segmentLabelOn: { color: colors.text },
+  columns: { gap: space.sm },
+  tile: {
+    padding: space.sm,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  tileDone: { borderColor: colors.accent, backgroundColor: colors.accentDim },
+  tilePressed: { opacity: 0.7 },
+  tileImage: { backgroundColor: colors.surfaceRaised, marginBottom: space.sm },
+  tileImageDim: { opacity: 0.45 },
+  check: {
+    position: 'absolute',
+    top: space.sm + 4,
+    right: space.sm + 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileName: { fontFamily: fonts.heading, fontSize: 13, color: colors.text, minHeight: 34 },
+  tileNameDim: { color: colors.textMuted },
+  tilePoints: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted, marginTop: 2 },
 });

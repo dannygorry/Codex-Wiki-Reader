@@ -1,11 +1,11 @@
 import type { Item } from '@codex/shared';
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { itemHref } from '../navigation';
-import { colors, fonts, radius, space } from '../theme';
+import { colors, fonts, space } from '../theme';
 import { PressableLink } from './PressableLink';
 import { RankBadge } from './RankBadge';
+import { Thumb } from './Thumb';
 
 /** One item in a list: thumbnail, name, a meta line and the rank badge. */
 export function ItemRow({
@@ -28,18 +28,7 @@ export function ItemRow({
 }) {
   const content = (
     <>
-      <View style={styles.thumb}>
-        {imagesEnabled && item.imageUrl ? (
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.thumbImage}
-            contentFit="contain"
-            cachePolicy="disk"
-          />
-        ) : (
-          <Text style={styles.initial}>{item.name.slice(0, 1)}</Text>
-        )}
-      </View>
+      <Thumb name={item.name} imageUrl={item.imageUrl} size={52} imagesEnabled={imagesEnabled} />
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={1}>
           {item.name}
@@ -72,17 +61,6 @@ export function RowSeparator() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, gap: space.md },
-  thumb: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  thumbImage: { width: 48, height: 48 },
-  initial: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.textMuted },
   text: { flex: 1 },
   name: { fontFamily: fonts.heading, fontSize: 16, color: colors.text },
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },

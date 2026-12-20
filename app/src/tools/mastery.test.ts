@@ -149,7 +149,7 @@ describe('rankRelics', () => {
     ]);
     expect(picks.map((p) => p.name)).toEqual(['Lith A1', 'Axi W1']);
     expect(picks[0]?.score).toBeCloseTo(0.25 * 1500 + 0.1 * 1500, 5);
-    expect(picks[0]?.items).toEqual(['Alpha Prime']);
+    expect(picks[0]?.items.map((i) => i.name)).toEqual(['Alpha Prime']);
     expect(picks[1]?.score).toBeCloseTo(0.02 * 6000, 5);
   });
 
@@ -159,7 +159,7 @@ describe('rankRelics', () => {
       drop('Meso M1', '/a', 25),
       drop('Meso M1', '/a', 10),
     ]);
-    expect(picks[0]?.items).toEqual(['Alpha Prime', 'Wisp Prime']);
+    expect(picks[0]?.items.map((i) => i.name)).toEqual(['Alpha Prime', 'Wisp Prime']);
   });
 
   it('ignores parts of items that are not in the plan, and relics that help nothing', () => {

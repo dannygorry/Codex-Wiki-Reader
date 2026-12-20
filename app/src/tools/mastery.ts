@@ -100,8 +100,8 @@ export interface RelicPick {
   vaulted: boolean;
   /** Mastery points one opening is expected to bring toward unmastered items. */
   score: number;
-  /** Names of the unmastered items it drops parts for, sorted. */
-  items: string[];
+  /** The unmastered items it drops parts for, by name. */
+  items: Item[];
 }
 
 /**
@@ -112,7 +112,7 @@ export interface RelicPick {
  */
 export function rankRelics(plans: PrimePlan[], parts: RelicPart[]): RelicPick[] {
   const byItem = new Map(plans.map((p) => [p.item.id, p]));
-  const picks = new Map<string, RelicPick & { names: Set<string> }>();
+  const picks = new Map<string, RelicPick & { helps: Map<string, Item> }>();
   for (const part of parts) {
     const plan = byItem.get(part.parentItemId);
     if (!plan) continue;
@@ -122,13 +122,16 @@ export function rankRelics(plans: PrimePlan[], parts: RelicPart[]): RelicPick[] 
       vaulted: part.vaulted,
       score: 0,
       items: [],
-      names: new Set<string>(),
+      helps: new Map<string, Item>(),
     };
     pick.score += (part.chance / 100) * (plan.points / plan.parts.length);
-    pick.names.add(plan.item.name);
+    pick.helps.set(plan.item.id, plan.item);
     picks.set(part.relicId, pick);
   }
   return [...picks.values()]
-    .map(({ names, ...pick }) => ({ ...pick, items: [...names].sort() }))
+    .map(({ helps, ...pick }) => ({
+      ...pick,
+      items: [...helps.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 }

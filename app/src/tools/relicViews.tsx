@@ -1,6 +1,7 @@
 import type { Refinement } from '@codex/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { LoadingView } from '../components/StateView';
+import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
 import { getRelic } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
@@ -11,15 +12,20 @@ export function VaultedBadge() {
   return <Text style={styles.vaulted}>Vaulted</Text>;
 }
 
-/** All the rewards of one relic at one refinement. */
+/**
+ * All the rewards of one relic at one refinement. With `imageFor`, each reward shows the
+ * picture of the item it is a part of (or its letter when there is none).
+ */
 export function RelicRewards({
   db,
   relicId,
   refinement,
+  imageFor,
 }: {
   db: Db;
   relicId: string;
   refinement: Refinement;
+  imageFor?: (parentItemId: string | null) => string | null;
 }) {
   const relic = useQuery(`relic:${relicId}:${refinement}`, () => getRelic(db, relicId, refinement));
   if (relic.status === 'loading') return <LoadingView />;
@@ -29,6 +35,9 @@ export function RelicRewards({
     <View style={styles.rewards}>
       {relic.data.rewards.map((r) => (
         <View key={r.itemName} style={styles.rewardRow}>
+          {imageFor ? (
+            <Thumb name={r.itemName} imageUrl={imageFor(r.parentItemId)} size={32} />
+          ) : null}
           <Text style={styles.rewardName} numberOfLines={1}>
             {r.itemName}
           </Text>
@@ -78,7 +87,12 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  rewardRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  rewardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
   rewardName: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
 });
