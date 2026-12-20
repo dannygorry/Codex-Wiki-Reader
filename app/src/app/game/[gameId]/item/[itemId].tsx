@@ -11,7 +11,7 @@ import { useQuery } from '../../../../data/useQuery';
 import { useUserData } from '../../../../data/UserDataProvider';
 import { recordRead } from '../../../../data/userRepo';
 import { decodeId, toolHref } from '../../../../navigation';
-import { colors } from '../../../../theme';
+import { useColors } from '../../../../theme';
 
 export default function ItemScreen() {
   const params = useLocalSearchParams<{ gameId: string; itemId: string }>();
@@ -48,6 +48,7 @@ export default function ItemScreen() {
 
 /** Opens the Compare tool with this item already chosen. */
 function CompareButton({ gameId, itemId }: { gameId: string; itemId: string }) {
+  const colors = useColors();
   const router = useRouter();
   return (
     <Pressable
@@ -64,6 +65,7 @@ function CompareButton({ gameId, itemId }: { gameId: string; itemId: string }) {
 
 /** The Save button. Opening an item also adds it to "Continue reading". */
 function SaveAndTrack({ gameId, itemId }: { gameId: string; itemId: string }) {
+  const colors = useColors();
   const ref = useMemo(() => ({ gameId, itemId }), [gameId, itemId]);
   const { saved, toggle } = useSavedToggle(ref);
   const { db: userDb, write } = useUserData();

@@ -1,11 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { capacity, moddedStats, type Build } from './modBuild';
 import { formatStat } from './statFormat';
 import type { Item } from '@codex/shared';
 
 /** Capacity used against available, then the stats before and after the mods. */
 export function BuildSummary({ item, build }: { item: Item; build: Build }) {
+  const styles = useStyles();
   const cap = capacity(build);
   const { rows, text } = moddedStats(item.stats, build);
   const fill = cap.available > 0 ? Math.min(cap.used / cap.available, 1) : 1;
@@ -62,7 +63,7 @@ export function BuildSummary({ item, build }: { item: Item; build: Build }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent },
   capRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   over: { color: colors.danger },
   warn: { fontFamily: fonts.bodyMedium, fontSize: 14 },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
-  fill: { height: 8, backgroundColor: colors.accent },
+  fill: { height: 8, backgroundColor: colors.progress },
   fillOver: { backgroundColor: colors.danger },
   table: {
     marginTop: space.sm,
@@ -99,4 +100,4 @@ const styles = StyleSheet.create({
   changed: { color: colors.accent, fontFamily: fonts.bodyBold },
   conditions: { marginTop: space.md, gap: space.xs },
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-});
+}));

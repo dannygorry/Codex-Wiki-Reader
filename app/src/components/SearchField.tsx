@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 
 /** A tappable search box that opens a search screen. */
 export function SearchButton({
@@ -10,6 +10,8 @@ export function SearchButton({
   placeholder: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable onPress={onPress} style={styles.box} accessibilityRole="search">
       <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -24,6 +26,8 @@ export function SearchInput({
   value,
   ...props
 }: TextInputProps & { onClear: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.box}>
       <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -46,7 +50,7 @@ export function SearchInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -60,4 +64,4 @@ const styles = StyleSheet.create({
   },
   placeholder: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
   input: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text, paddingVertical: 0 },
-});
+}));

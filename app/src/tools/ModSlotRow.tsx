@@ -6,7 +6,7 @@ import { SearchInput } from '../components/SearchField';
 import type { Db } from '../data/db';
 import { findModsFor } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { slotDrain, type BuildSlot } from './modBuild';
 import { toModInfo, type ModInfo } from './modStats';
 
@@ -44,6 +44,8 @@ export function ModSlotRow({
   taken: Set<string>;
   onChange: (slot: BuildSlot) => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [picking, setPicking] = useState(false);
   const { mod, rank, slotPolarity } = slot;
   const cyclePolarity = () =>
@@ -125,6 +127,8 @@ function Stepper({
   max: number;
   onChange: (rank: number) => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const step = (delta: number) => onChange(Math.min(Math.max(rank + delta, 0), max));
   return (
     <View style={styles.stepper}>
@@ -174,6 +178,7 @@ function ModPicker({
   taken: Set<string>;
   onPick: (mod: ModInfo) => void;
 }) {
+  const styles = useStyles();
   const [text, setText] = useState('');
   const query = text.trim();
   const found = useQuery(`mods-for:${item.id}:${aura}:${query}`, () =>
@@ -215,7 +220,7 @@ function ModPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     borderRadius: radius.md,
     backgroundColor: colors.surface,
@@ -255,4 +260,4 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-});
+}));

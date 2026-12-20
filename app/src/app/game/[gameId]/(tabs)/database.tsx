@@ -17,9 +17,10 @@ import { useQuery } from '../../../../data/useQuery';
 import { useUserData } from '../../../../data/UserDataProvider';
 import { listRecent } from '../../../../data/userRepo';
 import { categoryHref } from '../../../../navigation';
-import { colors, fonts, radius, space } from '../../../../theme';
+import { fonts, makeStyles, radius, space } from '../../../../theme';
 
 export default function GameHub() {
+  const styles = useStyles();
   const gameId = useTabGameId();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -151,6 +152,7 @@ function CategoryTile({
   category: CategorySummary;
   imagesEnabled: boolean;
 }) {
+  const styles = useStyles();
   return (
     <PressableLink
       href={categoryHref(gameId, category.id)}
@@ -177,7 +179,7 @@ function CategoryTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
   kicker: {
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1.2,
   },
-  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.text, marginTop: 2 },
+  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.headerText, marginTop: 2 },
   subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: space.xs },
   search: { marginTop: space.lg },
   row: { gap: space.md, paddingRight: space.lg },
@@ -214,4 +216,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   version: { fontFamily: fonts.body, fontSize: 11, color: colors.border, marginTop: space.sm },
-});
+}));

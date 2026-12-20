@@ -1,6 +1,6 @@
 import type { Refinement } from '@codex/shared';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Chips } from '../components/Chips';
 import { SearchInput } from '../components/SearchField';
 import { LoadingView } from '../components/StateView';
@@ -8,15 +8,17 @@ import { useGame } from '../data/BundleProvider';
 import type { Db } from '../data/db';
 import { findRelicsForPart } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, space } from '../theme';
+import { fonts, makeStyles, space } from '../theme';
 import { formatChance, REFINEMENTS, refinementLabel, type RelicHit } from './relics';
-import { RelicRewards, relicStyles, VaultedBadge } from './relicViews';
+import { RelicRewards, useRelicStyles, VaultedBadge } from './relicViews';
 import { WantedRelics } from './WantedRelics';
 
 const REFINEMENT_CHIPS = REFINEMENTS.map((r) => ({ id: r, label: refinementLabel(r) }));
 
 /** Relics for the Prime parts you want, and a finder for any part. */
 export function RelicsScreen({ gameId }: { gameId: string }) {
+  const relicStyles = useRelicStyles();
+  const styles = useStyles();
   const loaded = useGame(gameId);
   const [text, setText] = useState('');
   const [refinement, setRefinement] = useState<Refinement>('intact');
@@ -91,6 +93,7 @@ function HitRow({
   db: Db;
   refinement: Refinement;
 }) {
+  const relicStyles = useRelicStyles();
   return (
     <View style={relicStyles.card}>
       <Pressable
@@ -115,7 +118,7 @@ function HitRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent, marginTop: space.sm },
-});
+}));

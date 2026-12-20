@@ -10,11 +10,13 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { TextSizeProvider } from '../components/TextSize';
 import { BundleProvider } from '../data/BundleProvider';
 import { UserDataProvider } from '../data/UserDataProvider';
+import { useColors } from '../theme';
 import { stackScreenOptions } from '../theme/navigation';
+import { loadTheme } from '../theme/themeStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -28,19 +30,26 @@ export default function RootLayout() {
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
+  const [themeReady, setThemeReady] = useState(false);
+  const colors = useColors();
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
+    loadTheme().finally(() => setThemeReady(true));
+  }, []);
 
-  if (!loaded && !error) return null;
+  const ready = (loaded || !!error) && themeReady;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <BundleProvider>
       <UserDataProvider>
         <TextSizeProvider>
-          <StatusBar style="light" />
-          <Stack screenOptions={stackScreenOptions}>
+          <StatusBar style={colors.statusBar} />
+          <Stack screenOptions={stackScreenOptions(colors)}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="search" options={{ title: 'Search' }} />
             <Stack.Screen name="game/[gameId]" options={{ headerShown: false }} />

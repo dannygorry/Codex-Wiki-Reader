@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Fragment, memo, useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { isBlankText, isBlock, parseHtml, type HtmlElement, type HtmlNode } from '../html/parse';
-import { bodyFont, colors, fonts, radius, space } from '../theme';
+import { bodyFont, fonts, makeStyles, type Palette, radius, space, useColors } from '../theme';
 
 export interface HtmlViewProps {
   html: string;
@@ -18,6 +18,8 @@ interface Ctx {
   imagesEnabled: boolean;
   maxWidth: number;
   onLinkPress?: (href: string) => void;
+  styles: ReturnType<typeof useStyles>;
+  colors: Palette;
 }
 
 interface InlineStyle {
@@ -41,7 +43,16 @@ export const HtmlView = memo(function HtmlView({
 }: HtmlViewProps) {
   const { width } = useWindowDimensions();
   const nodes = useMemo(() => parseHtml(html), [html]);
-  const ctx: Ctx = { scale, imagesEnabled, maxWidth: width - space.lg * 2, onLinkPress };
+  const styles = useStyles();
+  const colors = useColors();
+  const ctx: Ctx = {
+    scale,
+    imagesEnabled,
+    maxWidth: width - space.lg * 2,
+    onLinkPress,
+    styles,
+    colors,
+  };
   return <View>{renderBlocks(nodes, ctx, 'r')}</View>;
 });
 
@@ -50,7 +61,7 @@ function bodyText(ctx: Ctx) {
     fontFamily: fonts.body,
     fontSize: BASE_SIZE * ctx.scale,
     lineHeight: BASE_SIZE * ctx.scale * 1.55,
-    color: colors.text,
+    color: ctx.colors.text,
   };
 }
 
@@ -62,7 +73,7 @@ function renderBlocks(nodes: HtmlNode[], ctx: Ctx, key: string): ReactNode[] {
     if (run.length && !run.every(isBlankText)) {
       const k = `${key}.t${out.length}`;
       out.push(
-        <Text key={k} style={[bodyText(ctx), styles.paragraph]}>
+        <Text key={k} style={[bodyText(ctx), ctx.styles.paragraph]}>
           {trimRun(run).map((n, i) =>
             renderInline(n, ctx, { bold: false, italic: false }, `${k}.${i}`),
           )}
@@ -149,7 +160,7 @@ function renderInline(node: HtmlNode, ctx: Ctx, style: InlineStyle, key: string)
       return (
         <Text
           key={key}
-          style={styles.link}
+          style={ctx.styles.link}
           onPress={href && ctx.onLinkPress ? () => ctx.onLinkPress!(href) : undefined}
           accessibilityRole="link"
         >
@@ -169,28 +180,30 @@ function renderBlock(el: HtmlElement, ctx: Ctx, key: string): ReactNode {
     case 'h5':
     case 'h6':
       return (
-        <Text key={key} style={[styles.subheading, { fontSize: 17 * ctx.scale }]}>
+        <Text key={key} style={[ctx.styles.subheading, { fontSize: 17 * ctx.scale }]}>
           {el.children.map((c, i) =>
             renderInline(c, ctx, { bold: false, italic: false }, `${key}.${i}`),
           )}
         </Text>
       );
     case 'hr':
-      return <View key={key} style={styles.rule} />;
+      return <View key={key} style={ctx.styles.rule} />;
     case 'img':
       return renderImage(el, ctx, key);
     case 'ul':
     case 'ol':
       return (
-        <View key={key} style={styles.list}>
+        <View key={key} style={ctx.styles.list}>
           {el.children
             .filter((c): c is HtmlElement => c.type === 'element' && c.tag === 'li')
             .map((li, i) => (
-              <View key={`${key}.${i}`} style={styles.listItem}>
-                <Text style={[bodyText(ctx), styles.bullet]}>
+              <View key={`${key}.${i}`} style={ctx.styles.listItem}>
+                <Text style={[bodyText(ctx), ctx.styles.bullet]}>
                   {el.tag === 'ol' ? `${i + 1}.` : '•'}
                 </Text>
-                <View style={styles.listBody}>{renderBlocks(li.children, ctx, `${key}.${i}`)}</View>
+                <View style={ctx.styles.listBody}>
+                  {renderBlocks(li.children, ctx, `${key}.${i}`)}
+                </View>
               </View>
             ))}
         </View>
@@ -199,13 +212,13 @@ function renderBlock(el: HtmlElement, ctx: Ctx, key: string): ReactNode {
       return renderTable(el, ctx, key);
     case 'blockquote':
       return (
-        <View key={key} style={styles.quote}>
+        <View key={key} style={ctx.styles.quote}>
           {children()}
         </View>
       );
     case 'pre':
       return (
-        <ScrollView key={key} horizontal style={styles.pre}>
+        <ScrollView key={key} horizontal style={ctx.styles.pre}>
           <Text style={[bodyText(ctx), { fontFamily: fonts.mono }]}>{textOf(el)}</Text>
         </ScrollView>
       );
@@ -272,20 +285,20 @@ function renderTable(el: HtmlElement, ctx: Ctx, key: string): ReactNode {
   // Same width for every column so rows line up; wide tables scroll sideways.
   const colWidth = Math.min(COL_MAX, Math.max(COL_MIN, ctx.maxWidth / cols));
   return (
-    <View key={key} style={styles.tableWrap}>
-      {caption ? <Text style={[bodyText(ctx), styles.caption]}>{textOf(caption)}</Text> : null}
+    <View key={key} style={ctx.styles.tableWrap}>
+      {caption ? <Text style={[bodyText(ctx), ctx.styles.caption]}>{textOf(caption)}</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator>
-        <View style={styles.table}>
+        <View style={ctx.styles.table}>
           {rows.map((row, r) => (
-            <View key={`${key}.${r}`} style={styles.tr}>
+            <View key={`${key}.${r}`} style={ctx.styles.tr}>
               {cellsOf(row).map((cell, c) => {
                 const span = spanOf(cell);
                 return (
                   <View
                     key={`${key}.${r}.${c}`}
                     style={[
-                      styles.cell,
-                      cell.tag === 'th' && styles.th,
+                      ctx.styles.cell,
+                      cell.tag === 'th' && ctx.styles.th,
                       { width: colWidth * span },
                     ]}
                   >
@@ -322,7 +335,7 @@ function textOf(node: HtmlNode): string {
   return node.children.map(textOf).join('').trim();
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   paragraph: { marginBottom: space.sm },
   link: { color: colors.accent },
   subheading: {
@@ -366,4 +379,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   th: { backgroundColor: colors.surfaceRaised },
-});
+}));

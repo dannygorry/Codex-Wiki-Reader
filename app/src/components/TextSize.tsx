@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useUserData } from '../data/UserDataProvider';
 import { getSetting, setSetting } from '../data/userRepo';
-import { colors, fonts, radius, space, TEXT_SCALES } from '../theme';
+import { fonts, makeStyles, radius, space, TEXT_SCALES } from '../theme';
 
 const SETTING_KEY = 'text_size_step';
 
@@ -44,6 +44,7 @@ export function TextSizeProvider({ children }: { children: ReactNode }) {
 export const useTextSize = () => useContext(TextSizeContext);
 
 export function TextSizeControl() {
+  const styles = useStyles();
   const { step, setStep } = useTextSize();
   const canShrink = step > 0;
   const canGrow = step < TEXT_SCALES.length - 1;
@@ -71,7 +72,7 @@ export function TextSizeControl() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: space.xs },
   button: {
     width: 34,
@@ -83,4 +84,4 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.35 },
   label: { fontFamily: fonts.headingBold, color: colors.text },
-});
+}));

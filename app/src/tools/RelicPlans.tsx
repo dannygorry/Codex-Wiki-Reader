@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import type { RelicPick } from './mastery';
 import { EraEmblem, RelicRewards, VaultedBadge } from './relicViews';
 import { useRelicPicks } from './useRelicPicks';
@@ -25,6 +25,8 @@ export function RelicPlans({
   mastered: ReadonlySet<string>;
   imagesEnabled: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [showVaulted, setShowVaulted] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const data = useRelicPicks(db, items, mastered, showVaulted);
@@ -96,6 +98,7 @@ function PickCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const styles = useStyles();
   const extra = pick.items.length - FACES;
   return (
     <View style={[styles.card, expanded && styles.cardOpen]}>
@@ -152,7 +155,7 @@ function PickCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.md },
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
   error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
@@ -188,4 +191,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   moreText: { fontFamily: fonts.heading, fontSize: 14, color: colors.textMuted },
-});
+}));

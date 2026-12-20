@@ -1,14 +1,5 @@
-export const colors = {
-  background: '#0B0E13',
-  surface: '#131821',
-  surfaceRaised: '#1A202B',
-  border: '#252C38',
-  text: '#E6EAF0',
-  textMuted: '#8A94A6',
-  accent: '#5EEAD4',
-  accentDim: 'rgba(94, 234, 212, 0.14)',
-  danger: '#F87171',
-} as const;
+export type { Palette } from './palette';
+export { makeStyles, useColors } from './themeStore';
 
 export const fonts = {
   heading: 'SpaceGrotesk_600SemiBold',

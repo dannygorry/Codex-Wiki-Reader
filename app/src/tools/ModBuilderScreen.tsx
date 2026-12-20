@@ -1,6 +1,6 @@
 import type { Item } from '@codex/shared';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, Text, View } from 'react-native';
 import { ItemPicker } from '../components/ItemPicker';
 import { ItemRow } from '../components/ItemRow';
 import { LoadingView } from '../components/StateView';
@@ -8,7 +8,7 @@ import { useGame } from '../data/BundleProvider';
 import type { Db } from '../data/db';
 import type { SavedBuild, SavedSlot } from '../data/buildStore';
 import { getItemsByIds } from '../data/repo';
-import { colors, fonts, space } from '../theme';
+import { fonts, makeStyles, space, useColors } from '../theme';
 import { BuildSummary } from './BuildSummary';
 import { GEAR_CATEGORIES } from './itemKinds';
 import { capacity, type Build, type BuildSlot } from './modBuild';
@@ -34,6 +34,7 @@ const toSavedSlot = (s: BuildSlot): SavedSlot => ({
 
 /** Pick a Warframe or weapon, fill its mod slots, and see the capacity and modded stats. */
 export function ModBuilderScreen({ gameId }: { gameId: string }) {
+  const styles = useStyles();
   const loaded = useGame(gameId);
   const [item, setItem] = useState<Item | null>(null);
   const [build, setBuild] = useState<Build | null>(null);
@@ -152,6 +153,8 @@ function Editor({
   onBuild: (build: Build) => void;
   onChangeItem: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const taken = new Set(
     [...build.slots, ...(build.aura ? [build.aura] : [])]
       .map((s) => s.mod?.itemId)
@@ -206,7 +209,7 @@ function Editor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent, marginTop: space.sm },
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
@@ -219,4 +222,4 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   switchLabel: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
-});
+}));

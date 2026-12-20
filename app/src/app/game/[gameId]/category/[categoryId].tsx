@@ -1,13 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { Chips } from '../../../../components/Chips';
 import { ItemRow, RowSeparator } from '../../../../components/ItemRow';
 import { LoadingView, MessageView } from '../../../../components/StateView';
 import { useGame } from '../../../../data/BundleProvider';
 import { getCategory, getItems } from '../../../../data/repo';
 import { useQuery } from '../../../../data/useQuery';
-import { colors, fonts, space } from '../../../../theme';
+import { fonts, makeStyles, space } from '../../../../theme';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -17,6 +17,7 @@ const FILTERS = [
 ];
 
 export default function CategoryList() {
+  const styles = useStyles();
   const { gameId, categoryId } = useLocalSearchParams<{ gameId: string; categoryId: string }>();
   const loaded = useGame(gameId);
   const [filter, setFilter] = useState('all');
@@ -58,9 +59,9 @@ export default function CategoryList() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl },
   header: { paddingBottom: space.md },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: space.sm },
-});
+}));

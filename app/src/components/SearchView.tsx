@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, Text, View } from 'react-native';
 import { useBundles } from '../data/BundleProvider';
 import { getCategories, searchItems, type SearchHit } from '../data/repo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, space } from '../theme';
+import { fonts, makeStyles, space } from '../theme';
 import { Chips } from './Chips';
 import { ItemRow, RowSeparator } from './ItemRow';
 import { SearchInput } from './SearchField';
@@ -37,6 +37,7 @@ export function SearchView({
   gameIds: string[];
   autoFocus?: boolean;
 }) {
+  const styles = useStyles();
   const bundles = useBundles();
   const [text, setText] = useState('');
   const [categoryId, setCategoryId] = useState('all');
@@ -138,7 +139,7 @@ export function SearchView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   top: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs },
   chips: { marginTop: space.sm },
@@ -150,4 +151,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: space.xl,
   },
-});
+}));

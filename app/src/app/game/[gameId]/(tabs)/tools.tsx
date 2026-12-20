@@ -5,9 +5,11 @@ import { PressableLink } from '../../../../components/PressableLink';
 import { useTabGameId } from '../../../../data/GameIdContext';
 import { toolHref } from '../../../../navigation';
 import { TOOLS } from '../../../../tools/registry';
-import { colors, fonts, radius, space } from '../../../../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../../../../theme';
 
 export default function ToolsTab() {
+  const styles = useStyles();
+  const colors = useColors();
   const gameId = useTabGameId();
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -31,10 +33,10 @@ export default function ToolsTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.md },
-  title: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.text },
+  title: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.headerText },
   empty: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
   card: {
     flexDirection: 'row',
@@ -57,4 +59,4 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   cardTitle: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
   blurb: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
-});
+}));

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, fonts, radius } from '../theme';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { fonts, makeStyles, radius } from '../theme';
 
 /** An item's picture on a dark tile, or its first letter when there is no picture or images are off. */
 export function Thumb({
@@ -16,6 +16,7 @@ export function Thumb({
   imagesEnabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.thumb, { width: size, height: size }, style]}>
       {imagesEnabled && imageUrl ? (
@@ -35,7 +36,7 @@ export function Thumb({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   thumb: {
     borderRadius: radius.md,
     backgroundColor: colors.surface,
@@ -44,4 +45,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   initial: { fontFamily: fonts.headingBold, color: colors.textMuted },
-});
+}));

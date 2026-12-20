@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useLocalSearchParams } from 'expo-router';
 import { GameIdContext } from '../../../../data/GameIdContext';
-import { colors, fonts } from '../../../../theme';
+import { fonts, useColors } from '../../../../theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -12,6 +12,7 @@ const icon =
   );
 
 export default function GameTabs() {
+  const colors = useColors();
   const { gameId } = useLocalSearchParams<{ gameId: string }>();
   return (
     <GameIdContext.Provider value={gameId}>

@@ -139,6 +139,7 @@ pnpm --filter @codex/app export:android
 | Search        | Full-text search (SQLite FTS5), from the Home and Database search boxes; not on web preview |
 | Saved tab     | Saved pages and reading history                                                             |
 | Tools tab     | Compare items, Relic finder, Farm guide, Mod builder, Mastery tracker (see below)           |
+| Appearance    | Six colour slots like the in-game panel (palette button on Home); applies live everywhere   |
 
 ### Live world state
 
@@ -162,7 +163,7 @@ Every tool reads the bundle, so it works offline. The Tools tab lists them from
 | Mod builder     | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                                                 | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances                                                              |
 | Mastery tracker | Tick what you have mastered by category, see points earned, and get the relics to open ranked by expected mastery per opening (Intact chances) | Only Warframes, weapons and Archwing weapons; no companions, Archwings or Necramechs; no import from the game; assumes no relics held |
 
-The wanted list, mastered items and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
+The app colours, the wanted list, mastered items and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
 `user.db`. The mod builder assumes a rank 30 item (capacity 30, or 60 with a Reactor); its polarity
 and aura rules come from the wiki's Polarity, Aura and Orokin Reactor pages.
 

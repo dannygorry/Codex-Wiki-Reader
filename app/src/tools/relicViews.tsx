@@ -5,16 +5,18 @@ import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
 import { getRelic } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { eraColor, splitRelicName } from './eras';
 import { formatChance } from './relics';
 
 export function VaultedBadge() {
+  const styles = useStyles();
   return <Text style={styles.vaulted}>Vaulted</Text>;
 }
 
 /** A round badge in the era's colour with the relic's code, e.g. "Meso" over "Y2". */
 export function EraEmblem({ relicName, size = 52 }: { relicName: string; size?: number }) {
+  const styles = useStyles();
   const { era, code } = splitRelicName(relicName);
   const tint = eraColor(era);
   return (
@@ -45,6 +47,7 @@ export function RelicRewards({
   refinement: Refinement;
   imageFor?: (parentItemId: string | null) => string | null;
 }) {
+  const styles = useStyles();
   const relic = useQuery(`relic:${relicId}:${refinement}`, () => getRelic(db, relicId, refinement));
   if (relic.status === 'loading') return <LoadingView />;
   if (relic.status === 'error' || !relic.data)
@@ -68,7 +71,7 @@ export function RelicRewards({
   );
 }
 
-export const relicStyles = StyleSheet.create({
+export const useRelicStyles = makeStyles((colors) => ({
   card: {
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
@@ -83,9 +86,9 @@ export const relicStyles = StyleSheet.create({
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
   chance: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.accent },
   hint: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
-});
+}));
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   emblem: {
     borderWidth: 2,
     alignItems: 'center',
@@ -121,4 +124,4 @@ const styles = StyleSheet.create({
   },
   rewardName: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
   meta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-});
+}));

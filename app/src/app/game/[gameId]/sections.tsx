@@ -8,10 +8,11 @@ import { useGame } from '../../../data/BundleProvider';
 import { getCategories } from '../../../data/repo';
 import { useQuery } from '../../../data/useQuery';
 import { categoryHref } from '../../../navigation';
-import { colors, fonts, radius, space } from '../../../theme';
+import { fonts, makeStyles, radius, space } from '../../../theme';
 
 /** Every category in the game's wiki, in the shared groups. */
 export default function AllSections() {
+  const styles = useStyles();
   const { gameId } = useLocalSearchParams<{ gameId: string }>();
   const loaded = useGame(gameId);
   const categories = useQuery(loaded ? `sections:${gameId}` : null, () =>
@@ -64,7 +65,7 @@ export default function AllSections() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, paddingBottom: space.xl * 2 },
   group: { marginBottom: space.xl },
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontFamily: fonts.heading, fontSize: 16, color: colors.text },
   count: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
-});
+}));

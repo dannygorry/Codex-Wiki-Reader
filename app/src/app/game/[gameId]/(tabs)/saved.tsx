@@ -1,5 +1,5 @@
 import { useTabGameId } from '../../../../data/GameIdContext';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { SectionList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ItemRow, RowSeparator } from '../../../../components/ItemRow';
 import { LoadingView } from '../../../../components/StateView';
@@ -7,9 +7,10 @@ import { useGame } from '../../../../data/BundleProvider';
 import { useResolvedItems } from '../../../../data/hooks';
 import { useUserData } from '../../../../data/UserDataProvider';
 import { clearHistory, listRecent, listSaved } from '../../../../data/userRepo';
-import { colors, fonts, space } from '../../../../theme';
+import { fonts, makeStyles, space } from '../../../../theme';
 
 export default function SavedTab() {
+  const styles = useStyles();
   const gameId = useTabGameId();
   const loaded = useGame(gameId);
   const { db, write } = useUserData();
@@ -67,12 +68,12 @@ export default function SavedTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   title: {
     fontFamily: fonts.headingBold,
     fontSize: 30,
-    color: colors.text,
+    color: colors.headerText,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
   },
@@ -98,4 +99,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     paddingVertical: space.sm,
   },
-});
+}));

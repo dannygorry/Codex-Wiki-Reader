@@ -9,11 +9,12 @@ import { findLinkTarget } from '../data/repo';
 import { findDropSources, searchFarmable } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { itemHref, pageHref } from '../navigation';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { formatChance } from './relics';
 
 /** Where a mod or resource drops, best chance first. */
 export function FarmScreen({ gameId }: { gameId: string }) {
+  const styles = useStyles();
   const loaded = useGame(gameId);
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
@@ -65,6 +66,7 @@ export function FarmScreen({ gameId }: { gameId: string }) {
 }
 
 function Sources({ db, gameId, name }: { db: Db; gameId: string; name: string }) {
+  const styles = useStyles();
   const router = useRouter();
   const data = useQuery(`farm-sources:${name}`, async () => ({
     sources: await findDropSources(db, name),
@@ -105,7 +107,7 @@ function Sources({ db, gameId, name }: { db: Db; gameId: string; name: string })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
   hint: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
   nameRow: {
@@ -138,4 +140,4 @@ const styles = StyleSheet.create({
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
   chance: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.accent },
   link: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.accent, textAlign: 'center' },
-});
+}));

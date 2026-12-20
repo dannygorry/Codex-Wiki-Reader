@@ -1,10 +1,11 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTabGameId } from '../../../../data/GameIdContext';
-import { colors, fonts, space } from '../../../../theme';
+import { fonts, makeStyles, space } from '../../../../theme';
 import { MasteryScreen } from '../../../../tools/MasteryScreen';
 
 export default function MasteryTab() {
+  const styles = useStyles();
   const gameId = useTabGameId();
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -14,13 +15,13 @@ export default function MasteryTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   title: {
     fontFamily: fonts.headingBold,
     fontSize: 30,
-    color: colors.text,
+    color: colors.headerText,
     paddingHorizontal: space.lg,
     paddingTop: space.lg,
   },
-});
+}));

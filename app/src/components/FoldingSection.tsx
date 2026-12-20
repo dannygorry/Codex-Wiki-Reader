@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, space } from '../theme';
+import { fonts, makeStyles, space } from '../theme';
 
 export function FoldingSection({
   title,
@@ -13,6 +13,7 @@ export function FoldingSection({
   scale?: number;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <View style={styles.wrap}>
@@ -30,7 +31,7 @@ export function FoldingSection({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
   title: { flex: 1, fontFamily: fonts.heading, color: colors.text },
@@ -42,4 +43,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   body: { paddingBottom: space.md },
-});
+}));

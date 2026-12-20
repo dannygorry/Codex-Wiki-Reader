@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { deleteBuild, listBuilds, saveBuild, type SavedBuild } from '../data/buildStore';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { ToolButton } from './ToolButton';
 
 /** Saves the build on screen under a name, and lists saved builds to load or delete. */
@@ -21,6 +21,8 @@ export function SavedBuilds({
   /** Rejects or resolves when the build is on screen; Load shows a spinner meanwhile. */
   onLoad: (build: SavedBuild) => Promise<void>;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [builds, setBuilds] = useState<SavedBuild[]>([]);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -114,7 +116,7 @@ export function SavedBuilds({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent },
   input: {
@@ -141,4 +143,4 @@ const styles = StyleSheet.create({
   },
   name: { fontFamily: fonts.heading, fontSize: 15, color: colors.text },
   actions: { flexDirection: 'row', gap: space.sm },
-});
+}));

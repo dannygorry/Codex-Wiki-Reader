@@ -1,14 +1,16 @@
 import type { Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { colors, fonts } from './index';
+import { fonts, type Palette } from './index';
 
 type StackOptions = NonNullable<ComponentProps<typeof Stack>['screenOptions']>;
 
-export const stackScreenOptions: Extract<StackOptions, object> = {
-  headerStyle: { backgroundColor: colors.background },
-  headerTintColor: colors.text,
-  headerTitleStyle: { fontFamily: fonts.heading },
-  headerShadowVisible: false,
-  contentStyle: { backgroundColor: colors.background },
-  animation: 'slide_from_right',
-};
+export function stackScreenOptions(colors: Palette): Extract<StackOptions, object> {
+  return {
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.headerText,
+    headerTitleStyle: { fontFamily: fonts.heading },
+    headerShadowVisible: false,
+    contentStyle: { backgroundColor: colors.background },
+    animation: 'slide_from_right',
+  };
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../components/Chips';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { FissureRow } from './LiveSections';
 import { activeFissures, ERAS, type Fissure, type FissureKind } from './worldState';
 
@@ -30,6 +30,7 @@ export function FissureList({
   eraChips?: boolean;
   initialEra?: string;
 }) {
+  const styles = useStyles();
   const [kind, setKind] = useState<FissureKind>('normal');
   const [era, setEra] = useState(initialEra);
   // An era chip shows where that era's relics can be opened: its own fissures and Omnia ones.
@@ -60,7 +61,7 @@ export function FissureList({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm },
   card: {
     paddingHorizontal: space.md,
@@ -76,4 +77,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     paddingVertical: space.md,
   },
-});
+}));

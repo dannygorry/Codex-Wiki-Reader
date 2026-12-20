@@ -1,8 +1,9 @@
 import type { QuickFact } from '@codex/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 
 export function QuickFacts({ facts }: { facts: QuickFact[] }) {
+  const styles = useStyles();
   if (!facts.length) return null;
   return (
     <View style={styles.grid}>
@@ -16,7 +17,7 @@ export function QuickFacts({ facts }: { facts: QuickFact[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -35,4 +36,4 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   value: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text, marginTop: 2 },
-});
+}));

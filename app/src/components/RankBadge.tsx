@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius } from '../theme';
+import { Text, View } from 'react-native';
+import { fonts, makeStyles, radius } from '../theme';
 
 /** Shows how far an item ranks (30, or 40 for Kuva/Tenet/Coda weapons). */
 export function RankBadge({ maxRank }: { maxRank: number | null }) {
+  const styles = useStyles();
   if (maxRank === null) return null;
   const high = maxRank > 30;
   return (
@@ -12,7 +13,7 @@ export function RankBadge({ maxRank }: { maxRank: number | null }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   badge: {
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -23,4 +24,4 @@ const styles = StyleSheet.create({
   high: { borderColor: colors.accent, backgroundColor: colors.accentDim },
   text: { fontFamily: fonts.heading, fontSize: 12, color: colors.textMuted },
   highText: { color: colors.accent },
-});
+}));

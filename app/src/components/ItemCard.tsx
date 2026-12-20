@@ -2,7 +2,7 @@ import type { Item } from '@codex/shared';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { itemHref } from '../navigation';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { PressableLink } from './PressableLink';
 
 /** A card for horizontal rows such as "Popular pages" and "Continue reading". */
@@ -17,6 +17,7 @@ export function ItemCard({
   caption?: string;
   imagesEnabled?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <PressableLink href={itemHref(gameId, item.id)} style={styles.card}>
       <View style={styles.imageWrap}>
@@ -39,7 +40,7 @@ export function ItemCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     width: 136,
     padding: space.sm,
@@ -58,4 +59,4 @@ const styles = StyleSheet.create({
   image: { flex: 1 },
   name: { fontFamily: fonts.heading, fontSize: 14, color: colors.text },
   caption: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
-});
+}));

@@ -8,7 +8,7 @@ import { ItemRow } from '../components/ItemRow';
 import { LoadingView } from '../components/StateView';
 import { useGame } from '../data/BundleProvider';
 import { getItem } from '../data/repo';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { compareItems, type CompareRow } from './compare';
 import { GEAR_CATEGORIES } from './itemKinds';
 
@@ -16,6 +16,8 @@ type Side = 'a' | 'b';
 
 /** Two items side by side: pick each one, then read the stat table. */
 export function CompareScreen({ gameId }: { gameId: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const loaded = useGame(gameId);
   const { a: presetId } = useLocalSearchParams<{ a?: string }>();
   const [items, setItems] = useState<Record<Side, Item | null>>({ a: null, b: null });
@@ -67,6 +69,7 @@ function Slot({
   item: Item | null;
   onChange: (item: Item | null) => void;
 } & Pick<NonNullable<ReturnType<typeof useGame>>, 'db' | 'game'> & { gameId: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.slot}>
       <View style={styles.slotHeader}>
@@ -94,6 +97,7 @@ function Slot({
 }
 
 function Table({ a, b }: { a: Item; b: Item }) {
+  const styles = useStyles();
   const rows = compareItems(a, b);
   if (!rows.length) return <Text style={styles.hint}>These items have no stats to compare.</Text>;
   return (
@@ -115,6 +119,7 @@ function Table({ a, b }: { a: Item; b: Item }) {
 }
 
 function Row({ row }: { row: CompareRow }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.cellLabel}>{row.label}</Text>
@@ -125,6 +130,7 @@ function Row({ row }: { row: CompareRow }) {
 }
 
 function Value({ text, best }: { text: string | null; best: boolean }) {
+  const styles = useStyles();
   return (
     <Text
       style={[styles.cell, best && styles.best, text === null && styles.missing]}
@@ -135,7 +141,7 @@ function Value({ text, best }: { text: string | null; best: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xl * 2 },
   slot: {
     padding: space.md,
@@ -186,4 +192,4 @@ const styles = StyleSheet.create({
   head: { fontFamily: fonts.heading, color: colors.text },
   best: { color: colors.accent, fontFamily: fonts.bodyBold },
   missing: { color: colors.textMuted },
-});
+}));

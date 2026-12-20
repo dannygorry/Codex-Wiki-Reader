@@ -1,7 +1,9 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, space } from '../theme';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { fonts, makeStyles, space, useColors } from '../theme';
 
 export function LoadingView() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.center}>
       <ActivityIndicator color={colors.accent} />
@@ -10,6 +12,7 @@ export function LoadingView() {
 }
 
 export function MessageView({ title, detail }: { title: string; detail?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.center}>
       <Text style={styles.title}>{title}</Text>
@@ -18,7 +21,7 @@ export function MessageView({ title, detail }: { title: string; detail?: string 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
@@ -34,4 +37,4 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
     textAlign: 'center',
   },
-});
+}));

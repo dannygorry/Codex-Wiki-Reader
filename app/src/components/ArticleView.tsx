@@ -8,7 +8,7 @@ import type { Db } from '../data/db';
 import { findLinkTarget } from '../data/repo';
 import { groupSections } from '../html/sections';
 import { itemHref, pageHref } from '../navigation';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space } from '../theme';
 import { Chips } from './Chips';
 import { FoldingSection } from './FoldingSection';
 import { HtmlView } from './HtmlView';
@@ -34,6 +34,7 @@ export function ArticleView({
   /** Extra buttons beside the text size control, e.g. Save. */
   actions?: ReactNode;
 }) {
+  const styles = useStyles();
   const router = useRouter();
   const { scale } = useTextSize();
   const [tabId, setTabId] = useState(article?.tabs[0]?.id ?? '');
@@ -158,7 +159,7 @@ export function ArticleView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
@@ -206,4 +207,4 @@ const styles = StyleSheet.create({
   },
   creditText: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, width: '100%' },
   creditLink: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.accent },
-});
+}));

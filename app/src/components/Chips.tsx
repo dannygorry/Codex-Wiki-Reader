@@ -1,5 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { Pressable, ScrollView, Text } from 'react-native';
+import { fonts, makeStyles, radius, space } from '../theme';
 
 export interface Chip {
   id: string;
@@ -17,6 +17,7 @@ export function Chips({
   active: string;
   onChange: (id: string) => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView
       horizontal
@@ -42,7 +43,7 @@ export function Chips({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { gap: space.sm, paddingVertical: space.xs },
   chip: {
     paddingHorizontal: space.md,
@@ -56,4 +57,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   label: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
   selectedLabel: { color: colors.accent },
-});
+}));

@@ -1,6 +1,6 @@
 import { Link, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, space } from '../theme';
+import { Text, View } from 'react-native';
+import { fonts, makeStyles, space } from '../theme';
 
 export function SectionHeader({
   title,
@@ -9,6 +9,7 @@ export function SectionHeader({
   title: string;
   action?: { label: string; href: Href };
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.title}>{title}</Text>
@@ -21,7 +22,7 @@ export function SectionHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -37,4 +38,4 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   action: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
-});
+}));

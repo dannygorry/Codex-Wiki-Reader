@@ -1,10 +1,10 @@
 import type { Item } from '@codex/shared';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { findItemsByName } from '../data/toolsRepo';
 import type { Db } from '../data/db';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, space } from '../theme';
+import { fonts, makeStyles, space } from '../theme';
 import { ItemRow, RowSeparator } from './ItemRow';
 import { SearchInput } from './SearchField';
 
@@ -30,6 +30,7 @@ export function ItemPicker({
   placeholder?: string;
   onPick: (item: Item) => void;
 }) {
+  const styles = useStyles();
   const [text, setText] = useState('');
   const query = text.trim();
   const results = useQuery(
@@ -70,11 +71,11 @@ export function ItemPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   empty: {
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.textMuted,
     marginTop: space.md,
   },
-});
+}));

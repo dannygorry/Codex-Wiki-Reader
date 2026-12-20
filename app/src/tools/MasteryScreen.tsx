@@ -11,7 +11,7 @@ import { listMastered, setMastered } from '../data/masteryStore';
 import { getCategories } from '../data/repo';
 import { getMasterableItems } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { masteryPoints, progress } from './mastery';
 import { RelicPlans } from './RelicPlans';
 import { ToolButton } from './ToolButton';
@@ -25,6 +25,7 @@ const COLUMNS = 3;
 
 /** Tick what you have mastered, see what is left, and which relics to open next. */
 export function MasteryScreen({ gameId }: { gameId: string }) {
+  const styles = useStyles();
   const loaded = useGame(gameId);
   const { width } = useWindowDimensions();
   const data = useQuery(loaded ? 'mastery-data' : null, async () => ({
@@ -197,6 +198,7 @@ function Segmented<T extends string>({
   active: T;
   onChange: (id: T) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.segmented} accessibilityRole="tablist">
       {tabs.map((t) => {
@@ -233,6 +235,8 @@ function ItemTile({
   imagesEnabled: boolean;
   onToggle: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onToggle}
@@ -269,7 +273,7 @@ function ItemTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.sm, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { gap: space.md, marginBottom: space.xs },
   summary: { gap: space.sm },
@@ -280,7 +284,7 @@ const styles = StyleSheet.create({
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
   error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
   segmented: {
     flexDirection: 'row',
     padding: 3,
@@ -319,4 +323,4 @@ const styles = StyleSheet.create({
   tileName: { fontFamily: fonts.heading, fontSize: 13, color: colors.text, minHeight: 34 },
   tileNameDim: { color: colors.textMuted },
   tilePoints: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted, marginTop: 2 },
-});
+}));

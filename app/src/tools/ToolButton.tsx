@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space, useColors } from '../theme';
 
 /** A button for the tools. While `loading` it shows a spinner and ignores presses. */
 export function ToolButton({
@@ -15,6 +15,7 @@ export function ToolButton({
   loading?: boolean;
   danger?: boolean;
 }) {
+  const colors = useColors();
   const blocked = disabled || loading;
   const tint = danger ? colors.danger : colors.accent;
   return (

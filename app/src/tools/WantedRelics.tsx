@@ -1,7 +1,7 @@
 import type { Item, Refinement } from '@codex/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 import { ItemPicker } from '../components/ItemPicker';
 import { LoadingView } from '../components/StateView';
 import type { LoadedGame } from '../data/BundleProvider';
@@ -9,9 +9,9 @@ import { getItemsByIds } from '../data/repo';
 import { addWanted, listWanted, removeWanted } from '../data/wantedStore';
 import { getRelicHitsForItems } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { formatChance, rankSuggestions, refinementLabel, type RelicSuggestion } from './relics';
-import { relicStyles, RelicRewards, VaultedBadge } from './relicViews';
+import { useRelicStyles, RelicRewards, VaultedBadge } from './relicViews';
 
 /**
  * The Prime items the player wants, kept on the device, and the relics that
@@ -26,6 +26,9 @@ export function WantedRelics({
   loaded: LoadedGame;
   refinement: Refinement;
 }) {
+  const relicStyles = useRelicStyles();
+  const styles = useStyles();
+  const colors = useColors();
   const { db, game } = loaded;
   const [wanted, setWanted] = useState<string[] | null>(null);
   const [showVaulted, setShowVaulted] = useState(false);
@@ -130,6 +133,7 @@ function SuggestionRow({
   db: LoadedGame['db'];
   refinement: Refinement;
 }) {
+  const relicStyles = useRelicStyles();
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={relicStyles.card}>
@@ -161,7 +165,7 @@ function SuggestionRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   error: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.danger },
   section: { gap: space.md },
   heading: { fontFamily: fonts.heading, fontSize: 13, color: colors.accent, marginTop: space.sm },
@@ -180,4 +184,4 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
-});
+}));

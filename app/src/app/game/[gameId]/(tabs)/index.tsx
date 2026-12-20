@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableLink } from '../../../../components/PressableLink';
 import { SearchButton } from '../../../../components/SearchField';
@@ -14,13 +14,15 @@ import { useNow } from '../../../../live/useNow';
 import { useWorldState } from '../../../../live/useWorldState';
 import { useYourRelics } from '../../../../live/useYourRelics';
 import { fissuresForEra } from '../../../../live/worldState';
-import { colors, fonts, radius, space } from '../../../../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../../../../theme';
 import { splitRelicName } from '../../../../tools/eras';
 import { progress } from '../../../../tools/mastery';
 import { EraEmblem } from '../../../../tools/relicViews';
 
 /** Home: today's world state and the player's mastery, side by side. */
 export default function Home() {
+  const styles = useStyles();
+  const colors = useColors();
   const gameId = useTabGameId();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -60,8 +62,23 @@ export default function Home() {
         />
       }
     >
-      <Text style={styles.title}>Codex</Text>
-      <Text style={styles.subtitle}>Warframe companion</Text>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>Codex</Text>
+          <Text style={styles.subtitle}>Warframe companion</Text>
+        </View>
+        <Pressable
+          onPress={() =>
+            router.navigate({ pathname: '/game/[gameId]/appearance', params: { gameId } })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Appearance"
+          hitSlop={8}
+          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="color-palette-outline" size={22} color={colors.text} />
+        </Pressable>
+      </View>
       <View style={styles.search}>
         <SearchButton
           placeholder="Search items and pages"
@@ -154,10 +171,24 @@ export default function Home() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
-  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.text },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  headerText: { flex: 1 },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    marginTop: space.xs,
+  },
+  pressed: { opacity: 0.7 },
+  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.headerText },
   subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 2 },
   search: { marginTop: space.lg },
   status: { marginTop: space.md },
@@ -188,5 +219,5 @@ const styles = StyleSheet.create({
   masteryCount: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.text },
   masteryOf: { fontFamily: fonts.heading, fontSize: 14, color: colors.textMuted },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
-});
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
+}));

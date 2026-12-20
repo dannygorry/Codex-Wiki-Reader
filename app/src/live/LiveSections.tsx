@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import { eraColor } from '../tools/eras';
 import type { WorldStateView } from './useWorldState';
 import {
@@ -19,6 +19,8 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Where the live data came from and how old it is, with a refresh button. */
 export function LiveStatus({ live, onRefresh }: { live: WorldStateView; onRefresh: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const line =
     live.status === 'offline' && live.fetchedAt
       ? `Offline. Showing data from ${clock(live.fetchedAt)}`
@@ -51,6 +53,7 @@ export function LiveStatus({ live, onRefresh }: { live: WorldStateView; onRefres
 
 /** One line per open world: its state and the time until it changes. */
 export function CyclesCard({ cycles, now }: { cycles: Cycle[]; now: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       {cycles
@@ -70,6 +73,7 @@ export function CyclesCard({ cycles, now }: { cycles: Cycle[]; now: number }) {
 
 /** A small pill in the era's colour. */
 export function EraPill({ era }: { era: string }) {
+  const styles = useStyles();
   const tint = eraColor(era);
   return (
     <View style={[styles.pill, { borderColor: tint }]}>
@@ -87,6 +91,7 @@ export function FissureRow({
   now: number;
   yours: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.fissure}>
       <EraPill era={fissure.era} />
@@ -109,6 +114,7 @@ export function FissureRow({
 
 /** The day's sortie: boss, time left and the three missions; tap a mission for its modifier. */
 export function SortieCard({ sortie, now }: { sortie: Sortie; now: number }) {
+  const styles = useStyles();
   const [open, setOpen] = useState<number | null>(null);
   return (
     <View style={styles.card}>
@@ -146,6 +152,7 @@ export function SortieCard({ sortie, now }: { sortie: Sortie; now: number }) {
 
 /** Baro Ki'Teer: when and where he arrives, or what he sells while he is here. */
 export function BaroCard({ trader, now }: { trader: VoidTrader; now: number }) {
+  const styles = useStyles();
   const here = trader.activation <= now && now < trader.expiry;
   return (
     <View style={styles.card}>
@@ -178,7 +185,7 @@ export function BaroCard({ trader, now }: { trader: VoidTrader; now: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 24 },
   statusText: { flex: 1, fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   statusWarn: { color: colors.danger },
@@ -200,7 +207,7 @@ const styles = StyleSheet.create({
   time: {
     fontFamily: fonts.bodyMedium,
     fontSize: 13,
-    color: colors.accent,
+    color: colors.timer,
     minWidth: 64,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
@@ -233,4 +240,4 @@ const styles = StyleSheet.create({
   baroRow: { flexDirection: 'row', gap: space.md },
   baroItem: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text },
   price: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-});
+}));
