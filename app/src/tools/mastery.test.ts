@@ -1,5 +1,12 @@
 import type { Item } from '@codex/shared';
-import { masteryPoints, progress, rankPrimes, type PartChance } from './mastery';
+import {
+  masteryPoints,
+  progress,
+  rankPrimes,
+  rankRelics,
+  type PartChance,
+  type RelicPart,
+} from './mastery';
 
 const item = (id: string, categoryId: string, name: string, maxRank: number | null = 30): Item => ({
   id,
@@ -105,5 +112,66 @@ describe('rankPrimes', () => {
 
   it('leaves out a Prime item that has no parts in the data', () => {
     expect(rankPrimes([a], [], new Set())).toEqual([]);
+  });
+});
+
+describe('rankRelics', () => {
+  const a = item('/a', 'primary', 'Alpha Prime');
+  const w = item('/w', 'warframes', 'Wisp Prime');
+  const plans = rankPrimes(
+    [a, w],
+    [
+      { parentItemId: '/a', partName: 'Alpha Prime Barrel', chance: 25 },
+      { parentItemId: '/a', partName: 'Alpha Prime Stock', chance: 10 },
+      { parentItemId: '/w', partName: 'Wisp Prime Systems', chance: 2 },
+    ],
+    new Set(),
+  );
+  const drop = (
+    relicId: string,
+    parentItemId: string,
+    chance: number,
+    vaulted = false,
+  ): RelicPart => ({
+    relicId,
+    name: relicId,
+    vaulted,
+    parentItemId,
+    chance,
+  });
+
+  it('scores a relic by the mastery points its parts are worth, times their chance', () => {
+    // Alpha Prime: 3000 points over 2 parts, so 1500 a part. Wisp Prime: 6000 over 1 part.
+    const picks = rankRelics(plans, [
+      drop('Lith A1', '/a', 25),
+      drop('Lith A1', '/a', 10),
+      drop('Axi W1', '/w', 2),
+    ]);
+    expect(picks.map((p) => p.name)).toEqual(['Lith A1', 'Axi W1']);
+    expect(picks[0]?.score).toBeCloseTo(0.25 * 1500 + 0.1 * 1500, 5);
+    expect(picks[0]?.items).toEqual(['Alpha Prime']);
+    expect(picks[1]?.score).toBeCloseTo(0.02 * 6000, 5);
+  });
+
+  it('lists every item a relic helps, once each, by name', () => {
+    const picks = rankRelics(plans, [
+      drop('Meso M1', '/w', 2),
+      drop('Meso M1', '/a', 25),
+      drop('Meso M1', '/a', 10),
+    ]);
+    expect(picks[0]?.items).toEqual(['Alpha Prime', 'Wisp Prime']);
+  });
+
+  it('ignores parts of items that are not in the plan, and relics that help nothing', () => {
+    const picks = rankRelics(plans, [drop('Neo N1', '/mastered', 25), drop('Lith A1', '/a', 25)]);
+    expect(picks.map((p) => p.name)).toEqual(['Lith A1']);
+  });
+
+  it('breaks a tie by name and keeps the vaulted flag', () => {
+    const picks = rankRelics(plans, [drop('Lith B1', '/a', 25, true), drop('Lith A1', '/a', 25)]);
+    expect(picks.map((p) => [p.name, p.vaulted])).toEqual([
+      ['Lith A1', false],
+      ['Lith B1', true],
+    ]);
   });
 });

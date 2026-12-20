@@ -19,8 +19,7 @@ Importing by account ID is a possible later addition and is out of scope here.
 - Tick items as mastered; the ticks stay on the device.
 - Show progress: items mastered, and mastery points earned of the total available.
 - List what is left, by category, with each item's mastery points.
-- Rank the unmastered Prime items by mastery points per expected relic opened, so the player knows which Primes to farm first.
-- Let the player add a ranked Prime item to the existing Wanted list, so the Relic finder shows the relics.
+- Recommend the relics to open: rank relics by the mastery they are expected to bring per opening, from what is not mastered yet. The player does not pick items first.
 
 ## Non-goals
 
@@ -50,7 +49,9 @@ Showing a mastery total or a ranking that looks complete when part of the game i
   - cost: the sum over parts of `100 / bestChance`, the expected relics opened;
   - efficiency: points divided by cost; best first. An item with a part that only vaulted relics drop is left out unless the switch is on.
   - The cost assumes each part is farmed from its own best relic; it ignores sharing a relic across parts, so it is conservative.
-- The screen: a progress header; a section "Best Primes to open" (item, points, parts, cost, an "Add to wanted" button); a section "Items" with a search box, category chips, a mastered switch per item, and a two-tap "Mark all in category as mastered".
+- Relic ranking (revised 2026-12-20 after the first phone test): the items above that can be completed with the allowed relics are the planned items. Each part of a planned item is worth `points / partCount`. A relic's score is the sum, over its Intact rewards that are parts of planned items, of `chance / 100 × partWorth`: the expected mastery points one opening brings. Best first; the top 15 show, each with the items it helps; tapping a relic shows all its rewards.
+- The screen: a progress header, then two tabs. "My items" (default): category chips, a search box, a mastered switch per item, and a two-tap "Mark all in category as mastered". "Relics to open": the "Include vaulted relics" switch and the relic ranking.
+- The first version had a "Best Primes to open" list with an "Add to wanted" button. The user found it unclear and wanted relics recommended directly, so it was replaced by the relic ranking.
 
 ## Left to the builder
 

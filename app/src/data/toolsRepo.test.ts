@@ -8,6 +8,7 @@ import {
   getRelic,
   getMasterableItems,
   getPrimePartChances,
+  getPrimeRelicParts,
   getRelicHitsForItems,
   searchFarmable,
 } from './toolsRepo';
@@ -349,5 +350,21 @@ describe('mastery queries', () => {
     expect(live).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Stock', chance: null });
     expect(live.filter((p) => p.partName === 'Beta Prime Stock')).toHaveLength(1);
     expect(live.some((p) => p.partName === 'Forma Blueprint')).toBe(false);
+  });
+
+  it('lists the Intact Prime parts of live relics, or of all relics with the vaulted switch', async () => {
+    const live = await getPrimeRelicParts(db, false);
+    expect(live).toEqual([
+      { relicId: 'Lith B2', name: 'Lith B2', vaulted: false, parentItemId: '/b', chance: 11 },
+    ]);
+    const all = await getPrimeRelicParts(db, true);
+    expect(all).toHaveLength(3);
+    expect(all).toContainEqual({
+      relicId: 'Axi A1',
+      name: 'Axi A1',
+      vaulted: true,
+      parentItemId: '/b',
+      chance: 2,
+    });
   });
 });

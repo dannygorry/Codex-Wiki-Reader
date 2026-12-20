@@ -9,7 +9,7 @@ import type {
   RelicRow,
 } from '@codex/shared';
 import type { BindValue, Db } from './db';
-import type { PartChance } from '../tools/mastery';
+import type { PartChance, RelicPart } from '../tools/mastery';
 import type { RelicHit } from '../tools/relics';
 import { toItem } from './repo';
 
@@ -239,4 +239,17 @@ export async function getPrimePartChances(db: Db, includeVaulted: boolean): Prom
     [includeVaulted ? 1 : 0],
   );
   return rows;
+}
+
+/** Every Intact reward of a Prime item part, by relic: all relics, or only those not vaulted. */
+export async function getPrimeRelicParts(db: Db, includeVaulted: boolean): Promise<RelicPart[]> {
+  const rows = await db.getAllAsync<Omit<RelicPart, 'vaulted'> & { vaulted: number }>(
+    `SELECT r.id AS relicId, r.name AS name, r.vaulted AS vaulted,
+            w.parent_item_id AS parentItemId, w.chance AS chance
+     FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
+     WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL
+       ${includeVaulted ? '' : 'AND r.vaulted = 0'}`,
+    [],
+  );
+  return rows.map((r) => ({ ...r, vaulted: r.vaulted === 1 }));
 }

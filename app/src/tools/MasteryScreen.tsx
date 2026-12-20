@@ -11,10 +11,16 @@ import { getMasterableItems } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { colors, fonts, radius, space } from '../theme';
 import { masteryPoints, progress } from './mastery';
-import { PrimePlans } from './PrimePlans';
+import { RelicPlans } from './RelicPlans';
 import { ToolButton } from './ToolButton';
 
-/** Tick what you have mastered, see what is left, and plan which Primes to open. */
+type Tab = 'items' | 'relics';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'items', label: 'My items' },
+  { id: 'relics', label: 'Relics to open' },
+];
+
+/** Tick what you have mastered, see what is left, and which relics to open next. */
 export function MasteryScreen({ gameId }: { gameId: string }) {
   const loaded = useGame(gameId);
   const data = useQuery(loaded ? 'mastery-data' : null, async () => ({
@@ -22,6 +28,7 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
     categories: (await getCategories(loaded!.db)).filter((c) => c.masterable),
   }));
   const [ids, setIds] = useState<string[] | null>(null);
+  const [tab, setTab] = useState<Tab>('items');
   const [text, setText] = useState('');
   const [category, setCategory] = useState('all');
   const [confirming, setConfirming] = useState(false);
@@ -92,25 +99,31 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
           similar are not in the data.
         </Text>
       </View>
-      <PrimePlans db={loaded.db} gameId={gameId} items={items} mastered={mastered} />
-      <Text style={styles.heading}>Items</Text>
-      <SearchInput
-        value={text}
-        onChangeText={setText}
-        onClear={() => setText('')}
-        placeholder="Search items"
-        accessibilityLabel="Search items"
-      />
-      <Chips
-        chips={chips}
-        active={category}
-        onChange={(id) => {
-          setCategory(id);
-          setConfirming(false);
-        }}
-      />
+      <Chips chips={TABS} active={tab} onChange={(id) => setTab(id as Tab)} />
+      {tab === 'relics' ? (
+        <RelicPlans db={loaded.db} items={items} mastered={mastered} />
+      ) : (
+        <>
+          <Text style={styles.heading}>Category</Text>
+          <Chips
+            chips={chips}
+            active={category}
+            onChange={(id) => {
+              setCategory(id);
+              setConfirming(false);
+            }}
+          />
+          <SearchInput
+            value={text}
+            onChangeText={setText}
+            onClear={() => setText('')}
+            placeholder="Search items"
+            accessibilityLabel="Search items"
+          />
+        </>
+      )}
       {failed ? <Text style={styles.error}>Couldn't save. Try again.</Text> : null}
-      {category !== 'all' && inCategory.length > 0 ? (
+      {tab === 'items' && category !== 'all' && inCategory.length > 0 ? (
         confirming ? (
           <ToolButton
             label={`Confirm: mark ${inCategory.length} as mastered`}
@@ -134,10 +147,12 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
 
   return (
     <FlatList
-      data={shown}
+      data={tab === 'items' ? shown : []}
       keyExtractor={(i) => i.id}
       ListHeaderComponent={header}
-      ListEmptyComponent={<Text style={styles.note}>No items match.</Text>}
+      ListEmptyComponent={
+        tab === 'items' ? <Text style={styles.note}>No items match.</Text> : undefined
+      }
       renderItem={({ item }) => (
         <ItemRow
           item={item}

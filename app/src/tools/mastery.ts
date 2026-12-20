@@ -83,3 +83,52 @@ export function rankPrimes(
     (a, b) => b.efficiency - a.efficiency || a.item.name.localeCompare(b.item.name),
   );
 }
+
+/** One Prime part a relic drops, with its Intact chance (a percentage). */
+export interface RelicPart {
+  relicId: string;
+  name: string;
+  vaulted: boolean;
+  parentItemId: string;
+  chance: number;
+}
+
+/** A relic worth opening for mastery. */
+export interface RelicPick {
+  relicId: string;
+  name: string;
+  vaulted: boolean;
+  /** Mastery points one opening is expected to bring toward unmastered items. */
+  score: number;
+  /** Names of the unmastered items it drops parts for, sorted. */
+  items: string[];
+}
+
+/**
+ * Relics ranked by the mastery they are expected to bring per opening. Each part of a planned
+ * item is worth an equal share of the item's points; a relic's score is the sum, over its parts
+ * of planned items, of that share times the part's chance. Only items in `plans` count, so
+ * mastered items and items that cannot be completed with the allowed relics add nothing.
+ */
+export function rankRelics(plans: PrimePlan[], parts: RelicPart[]): RelicPick[] {
+  const byItem = new Map(plans.map((p) => [p.item.id, p]));
+  const picks = new Map<string, RelicPick & { names: Set<string> }>();
+  for (const part of parts) {
+    const plan = byItem.get(part.parentItemId);
+    if (!plan) continue;
+    const pick = picks.get(part.relicId) ?? {
+      relicId: part.relicId,
+      name: part.name,
+      vaulted: part.vaulted,
+      score: 0,
+      items: [],
+      names: new Set<string>(),
+    };
+    pick.score += (part.chance / 100) * (plan.points / plan.parts.length);
+    pick.names.add(plan.item.name);
+    picks.set(part.relicId, pick);
+  }
+  return [...picks.values()]
+    .map(({ names, ...pick }) => ({ ...pick, items: [...names].sort() }))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
