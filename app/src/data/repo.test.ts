@@ -11,6 +11,7 @@ import {
   getItems,
   getItemsByIds,
   searchItems,
+  searchPages,
   toMatchQuery,
 } from './repo';
 
@@ -124,5 +125,54 @@ describe('search', () => {
     expect((await searchItems(db, 'exca')).map((h) => h.item.name)).toContain('Excalibur');
     const melee = await searchItems(db, 'braton', { categoryId: 'melee' });
     expect(melee.every((h) => h.item.categoryId === 'melee')).toBe(true);
+  });
+
+  it('falls back to item names where SQLite has no full-text search (web)', async () => {
+    const noFts = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'getAllAsync') {
+          return (sql: string, params: unknown) =>
+            /\bMATCH\b/.test(sql)
+              ? Promise.reject(new Error('Error code 1: no such module: fts5'))
+              : target.getAllAsync(sql, params as never);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const hits = await searchItems(noFts, 'mag');
+    expect(hits[0]!.item.name).toBe('Mag');
+    expect(hits[0]!.snippet).toBe('');
+    expect((await searchItems(noFts, 'excalibur prime')).map((h) => h.item.name)).toEqual([
+      'Excalibur Prime',
+    ]);
+    expect(await searchItems(noFts, 'mag', { categoryId: 'melee' })).toEqual([]);
+  });
+});
+
+describe('searchPages', () => {
+  const memory = openMemoryDb(`
+    INSERT INTO articles VALUES ('Ferrite', 'warframe', 'Ferrite', 'https://wiki/w/Ferrite', 'https://img/ferrite.png');
+    INSERT INTO articles VALUES ('Ferrite Armor', 'warframe', 'Ferrite Armor', 'https://wiki/w/Ferrite_Armor', NULL);
+    INSERT INTO articles VALUES ('Oxium', 'warframe', 'Oxium', 'https://wiki/w/Oxium', NULL);
+    INSERT INTO articles VALUES ('100%_Off', 'warframe', '100% Off', 'https://wiki/w/100', NULL);
+  `);
+  afterAll(() => memory.close());
+
+  it('finds pages by title, exact and starting matches first', async () => {
+    expect(await searchPages(memory, 'ferrite')).toEqual([
+      { articleId: 'Ferrite', title: 'Ferrite', imageUrl: 'https://img/ferrite.png' },
+      { articleId: 'Ferrite Armor', title: 'Ferrite Armor', imageUrl: null },
+    ]);
+    expect((await searchPages(memory, 'armor fer')).map((p) => p.title)).toEqual(['Ferrite Armor']);
+  });
+
+  it('matches words only, so punctuation is not a wildcard, and ignores empty input', async () => {
+    expect((await searchPages(memory, '100% off')).map((p) => p.title)).toEqual(['100% Off']);
+    expect(await searchPages(memory, '%')).toEqual([]);
+    expect(await searchPages(memory, '  ')).toEqual([]);
+  });
+
+  it('leaves out pages that belong to an item', async () => {
+    expect(await searchPages(db, 'excalibur')).toEqual([]);
   });
 });

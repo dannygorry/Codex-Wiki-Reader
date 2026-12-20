@@ -246,6 +246,26 @@ export function toMatchQuery(input: string): string | null {
   return words.map((w) => `"${w}"*`).join(' ');
 }
 
+/** The words of a search, lower case, for name matching. */
+function searchWords(input: string): string[] {
+  return input.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/**
+ * `lower(column) LIKE '%word%'` for every word, with its parameters. Words hold only letters and
+ * digits, so they never contain LIKE wildcards.
+ */
+function everyWordIn(column: string, words: string[]) {
+  return {
+    sql: words.map(() => `lower(${column}) LIKE ?`).join(' AND '),
+    params: words.map((w) => `%${w}%`),
+  };
+}
+
+function isMissingFts(error: unknown): boolean {
+  return error instanceof Error && /no such module: fts5/i.test(error.message);
+}
+
 export async function searchItems(
   db: Db,
   input: string,
@@ -253,6 +273,21 @@ export async function searchItems(
 ): Promise<SearchHit[]> {
   const match = toMatchQuery(input);
   if (!match) return [];
+  try {
+    return await searchItemsFullText(db, input, match, opts);
+  } catch (error) {
+    // The web build's SQLite has no full-text search: match item names instead.
+    if (isMissingFts(error)) return searchItemNames(db, input, opts);
+    throw error;
+  }
+}
+
+async function searchItemsFullText(
+  db: Db,
+  input: string,
+  match: string,
+  opts: { categoryId?: string | null; limit?: number },
+): Promise<SearchHit[]> {
   const params: (string | number)[] = [HIGHLIGHT_START, HIGHLIGHT_END, match];
   let where = 'search MATCH ?';
   if (opts.categoryId) {
@@ -278,4 +313,61 @@ export async function searchItems(
     categoryName: r.category_name,
     snippet: r.snippet ?? '',
   }));
+}
+
+/** Items whose name contains every word, exact and starting matches first. */
+async function searchItemNames(
+  db: Db,
+  input: string,
+  opts: { categoryId?: string | null; limit?: number },
+): Promise<SearchHit[]> {
+  const words = everyWordIn('i.name', searchWords(input));
+  const params: (string | number)[] = [...words.params];
+  let where = words.sql;
+  if (opts.categoryId) {
+    where += ' AND i.category_id = ?';
+    params.push(opts.categoryId);
+  }
+  const name = input.trim().toLowerCase();
+  params.push(name, `${name}%`, opts.limit ?? 50);
+  const rows = await db.getAllAsync<ItemRow & { category_name: string }>(
+    `SELECT i.*, c.name AS category_name
+     FROM items i JOIN categories c ON c.id = i.category_id
+     WHERE ${where}
+     ORDER BY
+       CASE WHEN lower(i.name) = ? THEN 0 WHEN lower(i.name) LIKE ? THEN 1 ELSE 2 END,
+       length(i.name), i.name
+     LIMIT ?`,
+    params,
+  );
+  return rows.map((r) => ({ item: toItem(r), categoryName: r.category_name, snippet: '' }));
+}
+
+/** A wiki page with no item of its own, such as a resource, mission or enemy. */
+export interface PageHit {
+  articleId: string;
+  title: string;
+  imageUrl: string | null;
+}
+
+/**
+ * Wiki pages without an item whose title contains every word of the search, exact and
+ * starting matches first. Items are found by `searchItems`; this covers everything else.
+ */
+export async function searchPages(db: Db, input: string, limit = 20): Promise<PageHit[]> {
+  const words = searchWords(input);
+  if (!words.length) return [];
+  const where = everyWordIn('a.title', words);
+  const title = input.trim().toLowerCase();
+  const rows = await db.getAllAsync<{ id: string; title: string; header_image_url: string | null }>(
+    `SELECT a.id, a.title, a.header_image_url FROM articles a
+     WHERE ${where.sql}
+       AND NOT EXISTS (SELECT 1 FROM items i WHERE i.article_id = a.id)
+     ORDER BY
+       CASE WHEN lower(a.title) = ? THEN 0 WHEN lower(a.title) LIKE ? THEN 1 ELSE 2 END,
+       length(a.title), a.title
+     LIMIT ?`,
+    [...where.params, title, `${title}%`, limit],
+  );
+  return rows.map((r) => ({ articleId: r.id, title: r.title, imageUrl: r.header_image_url }));
 }
