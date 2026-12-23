@@ -10,6 +10,8 @@ export interface RelicHit {
   name: string;
   era: string;
   vaulted: boolean;
+  /** The game's ID for the Intact relic, to match Varzia's stock. */
+  uniqueName: string | null;
   itemName: string;
   rarity: string;
   chance: number;

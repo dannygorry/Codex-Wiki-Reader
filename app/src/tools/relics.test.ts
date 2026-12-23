@@ -33,6 +33,7 @@ const hit = (relicId: string, itemName: string, chance: number, vaulted = false)
   name: relicId,
   era: relicId.split(' ')[0]!,
   vaulted,
+  uniqueName: null,
   itemName,
   rarity: chance < 5 ? 'Rare' : chance < 15 ? 'Uncommon' : 'Common',
   chance,

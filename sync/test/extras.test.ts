@@ -142,6 +142,20 @@ describe('relicsFromWfcd', () => {
     ]);
   });
 
+  it("keeps the Intact record's game ID, which the live feed names relics by", () => {
+    const [r] = relicsFromWfcd(
+      [
+        {
+          name: 'Lith S20 Radiant',
+          uniqueName: '/P/T1VoidProjectionSevagothHydroidVaultAPlatinum',
+        },
+        { name: 'Lith S20 Intact', uniqueName: '/P/T1VoidProjectionSevagothHydroidVaultABronze' },
+      ],
+      items,
+    );
+    expect(r!.uniqueName).toBe('/P/T1VoidProjectionSevagothHydroidVaultABronze');
+  });
+
   it('skips entries without a refinement suffix or rewards, and repeated parts', () => {
     const out = relicsFromWfcd(
       [

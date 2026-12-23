@@ -132,6 +132,8 @@ export interface Relic {
   /** "Lith", "Meso", "Neo", "Axi" or "Requiem". */
   era: string;
   vaulted: boolean;
+  /** The game's ID for the Intact relic ("/Lotus/Types/Game/Projections/T1VoidProjection…Bronze"). */
+  uniqueName: string | null;
   rewards: RelicReward[];
 }
 

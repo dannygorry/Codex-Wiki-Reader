@@ -6,6 +6,7 @@ import {
   fissuresForEra,
   formatCountdown,
   parseWorldState,
+  varziaRelicIds,
   type Fissure,
 } from './worldState';
 
@@ -71,12 +72,48 @@ describe('parseWorldState', () => {
     ]);
   });
 
+  it("reads Varzia's stock with the items' own IDs, and lists her relics while she sells them", () => {
+    const { varzia } = parseWorldState({
+      vaultTrader: {
+        location: "Maroo's Bazaar (Mars)",
+        expiry: '2027-01-07T19:20:00Z',
+        inventory: [
+          { uniqueName: '/Lotus/StoreItems/Powersuits/Pirate/HydroidPrime', item: 'Hydroid Prime' },
+          {
+            uniqueName:
+              '/Lotus/StoreItems/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultBBronze',
+            item: 'T3 Void Projection Sevagoth Hydroid Vault B Bronze',
+          },
+          {
+            uniqueName:
+              '/Lotus/StoreItems/Types/Game/Projections/T1VoidProjectionSevagothHydroidVaultABronze',
+            item: 'T1 Void Projection',
+          },
+          { item: 'No ID' },
+        ],
+      },
+    });
+    expect(varzia?.offers[0]).toEqual({
+      uniqueName: '/Lotus/Powersuits/Pirate/HydroidPrime',
+      name: 'Hydroid Prime',
+    });
+    expect(varzia?.offers).toHaveLength(3);
+    const before = Date.parse('2027-01-01T00:00:00Z');
+    expect(varziaRelicIds(varzia, before)).toEqual([
+      '/Lotus/Types/Game/Projections/T1VoidProjectionSevagothHydroidVaultABronze',
+      '/Lotus/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultBBronze',
+    ]);
+    expect(varziaRelicIds(varzia, Date.parse('2027-01-08T00:00:00Z'))).toEqual([]);
+    expect(varziaRelicIds(undefined, before)).toEqual([]);
+  });
+
   it('gives empty sections, not an error, for a missing or broken feed', () => {
     expect(parseWorldState({})).toEqual({
       fissures: [],
       cycles: [],
       sortie: null,
       voidTrader: null,
+      varzia: null,
     });
     expect(parseWorldState(null).fissures).toEqual([]);
     expect(parseWorldState({ fissures: 'x', sortie: 3, cetusCycle: [] }).fissures).toEqual([]);
@@ -105,7 +142,7 @@ describe('fissure helpers', () => {
     id: string,
     era: string,
     minutes: number,
-    flags: Partial<Pick<Fissure, 'steelPath' | 'voidStorm'>> = {},
+    flags: Partial<Pick<Fissure, 'steelPath' | 'voidStorm' | 'missionType'>> = {},
   ): Fissure => ({
     id,
     node: id,
@@ -143,6 +180,19 @@ describe('fissure helpers', () => {
       'lith-soon',
       'lith-late',
     ]);
+  });
+
+  it('filters by mission type, or by fast missions', () => {
+    const missions = [
+      f('cap', 'Lith', 10),
+      f('def', 'Lith', 20, { missionType: 'Defense' }),
+      f('ext', 'Neo', 30, { missionType: 'Extermination' }),
+    ];
+    expect(activeFissures(missions, NOW, { mission: 'fast' }).map((x) => x.id)).toEqual([
+      'cap',
+      'ext',
+    ]);
+    expect(activeFissures(missions, NOW, { mission: 'Defense' }).map((x) => x.id)).toEqual(['def']);
   });
 
   it('counts Omnia fissures for every era, and only open normal ones', () => {

@@ -6,7 +6,8 @@ import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
 import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import type { RelicPick } from './mastery';
-import { EraEmblem, RelicDropSources, RelicRewards, VaultedBadge } from './relicViews';
+import { useVarziaRelics } from '../live/useWorldState';
+import { EraEmblem, RelicBadge, RelicDropSources, RelicRewards } from './relicViews';
 import { useRelicPicks } from './useRelicPicks';
 
 const SHOWN = 15;
@@ -29,7 +30,8 @@ export function RelicPlans({
   const colors = useColors();
   const [showVaulted, setShowVaulted] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const data = useRelicPicks(db, items, mastered, showVaulted);
+  const varzia = useVarziaRelics();
+  const data = useRelicPicks(db, items, mastered, showVaulted, varzia);
   const picks = data.status === 'ready' ? data.data : [];
   const images = useMemo(() => new Map(items.map((i) => [i.id, i.imageUrl])), [items]);
   const imageFor = useCallback(
@@ -41,7 +43,7 @@ export function RelicPlans({
     <View style={styles.wrap}>
       <Text style={styles.note}>
         Ranked by the mastery points one opening is likely to bring, from the Prime items you have
-        not mastered. Tap a relic to see what it drops.
+        not mastered. Vaulted relics Varzia sells now count too. Tap a relic to see what it drops.
       </Text>
       <View style={styles.switchRow}>
         <Text style={styles.switchLabel}>Include vaulted relics</Text>
@@ -114,7 +116,7 @@ function PickCard({
           <View style={styles.titleBlock}>
             <View style={styles.nameRow}>
               <Text style={styles.name}>{pick.name} Relic</Text>
-              {pick.vaulted ? <VaultedBadge /> : null}
+              <RelicBadge vaulted={pick.vaulted} varzia={pick.varzia} />
             </View>
             <Text style={styles.meta}>
               Parts for {pick.items.length} {pick.items.length === 1 ? 'item' : 'items'}
@@ -151,7 +153,12 @@ function PickCard({
       {expanded ? (
         <>
           <RelicRewards db={db} relicId={pick.relicId} refinement="intact" imageFor={imageFor} />
-          <RelicDropSources db={db} relicName={pick.name} vaulted={pick.vaulted} />
+          <RelicDropSources
+            db={db}
+            relicName={pick.name}
+            vaulted={pick.vaulted}
+            varzia={pick.varzia}
+          />
         </>
       ) : null}
     </View>

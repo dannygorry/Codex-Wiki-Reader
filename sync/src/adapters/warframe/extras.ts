@@ -6,6 +6,7 @@ import { titleFromWikiUrl } from './items';
 export interface WfcdRelic {
   /** "Axi A1 Intact", "Axi A1 Radiant", ... */
   name: string;
+  uniqueName?: string;
   vaulted?: boolean;
   rewards?: { chance: number; rarity: string; item: { name: string } }[];
   /** Where the relic drops; every refinement record repeats the same list. */
@@ -64,11 +65,13 @@ export function relicsFromWfcd(raw: WfcdRelic[], items: Item[]): Relic[] {
         name: id,
         era: id.split(' ')[0]!,
         vaulted: false,
+        uniqueName: null,
         rewards: [],
       };
       byId.set(id, relic);
     }
     relic.vaulted ||= entry.vaulted === true;
+    if (refinement === 'intact') relic.uniqueName = entry.uniqueName ?? null;
     const seen = new Set(
       relic.rewards.filter((r) => r.refinement === refinement).map((r) => r.itemName),
     );

@@ -1,6 +1,6 @@
 # Codex
 
-A Warframe companion app: live world state (fissures, Baro Ki'Teer, open-world cycles, the sortie)
+A Warframe companion app: live world state (fissures, Baro Ki'Teer, Varzia's Prime Resurgence, open-world cycles, the sortie)
 next to your own progress (mastery, and the best relics to open), with an offline database of
 items and wiki articles behind them. The data layer and sync still support other games through
 adapters, but the app shows Warframe only.
@@ -129,8 +129,8 @@ pnpm --filter @codex/app export:android
 
 | Screen        | What it does                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------- |
-| Home tab      | Live world state and progress: best relic to open, fissures, cycles, sortie, Baro, mastery  |
-| Fissures      | Every open fissure by Normal / Steel Path / Void Storm and era; your relics' eras marked    |
+| Home tab      | Live world state and progress: best relic to open, fissures, cycles, sortie, Baro, Varzia (her Prime items marked mastered or not, and her relics), mastery |
+| Fissures      | Every open fissure by Normal / Steel Path / Void Storm, era and mission type (or Fast missions: Capture, Extermination, Rescue, Sabotage); your relics' eras marked |
 | Mastery tab   | The Mastery tracker (see Tools below)                                                       |
 | Database tab  | Search, Continue reading, Popular pages, category tiles with artwork                        |
 | All sections  | Every category, grouped (Gear, Upgrades, Items & crafting, World, …)                        |
@@ -158,16 +158,16 @@ Every tool reads the bundle, so it works offline. The Tools tab lists them from
 | Tool            | What it does                                                                                                                                                                             | Not covered                                                                                                                           |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Compare items   | Two items side by side, the better stat marked; also opened from the compare button on an item page                                                                                      | Stats an item does not have show a dash                                                                                               |
-| Relic finder    | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge and where each relic drops; a wanted list ranks relics to run                                                 | Drop rates come from the WFCD data, not the live game                                                                                 |
+| Relic finder    | Which relics drop a Prime part, at Intact to Radiant, with a Vaulted badge (Varzia when she sells it) and where each relic drops; a wanted list ranks relics to run                                                 | Drop rates come from the WFCD data, not the live game                                                                                 |
 | Farm guide      | Where a mod or resource drops, best chance first, or "No drop data" with a link to its wiki page                                                                                         | Mods and resources only; no enemy or mission pages                                                                                    |
 | Mod builder     | Slots with polarity, ranks, capacity (Reactor switch), base against modded stats, saved builds                                                                                           | Conditional effects, element combining, Rivens, Arcanes, Shards, Stances                                                              |
-| Mastery tracker | Tick what you have mastered by category (press and hold an item to open its page, Back to top on long lists), see points earned, and get the relics to open ranked by expected mastery per opening (Intact chances), with where each relic drops | Gear, companions, sentinels, Archwings, Necramechs, K-Drives, Amps, Zaws and Kitguns; ranks 31–40 count; WFCD lacks a few companions and Kitgun chambers; no Star Chart or Intrinsics; no import from the game; assumes no relics held |
+| Mastery tracker | Tick what you have mastered by category (press and hold an item to open its page, Back to top on long lists), see points earned, and get the relics to open ranked by expected mastery per opening (Intact chances, counting the vaulted relics Varzia sells now), with where each relic drops | Gear, companions, sentinels, Archwings, Necramechs, K-Drives, Amps, Zaws and Kitguns; ranks 31–40 count; WFCD lacks a few companions and Kitgun chambers; no Star Chart or Intrinsics; no import from the game; assumes no relics held |
 
 The app colours, the wanted list, mastered items and saved builds live in the key-value store (`expo-sqlite/kv-store`), not in
 `user.db`. The mod builder assumes a rank 30 item (capacity 30, or 60 with a Reactor); its polarity
 and aura rules come from the wiki's Polarity, Aura and Orokin Reactor pages.
 
-Bundle schema 2 added the relic and drop tables. An app of this version refuses a schema 1 bundle:
+Bundle schema 2 added the relic and drop tables; schema 3 added `relics.unique_name`, the game ID the live feed uses for Varzia's relics. An app of this version refuses an older bundle:
 rebuild it with `pnpm sync warframe`, or download the current `latest.db.gz`.
 
 Saved pages, history, pinned games and the text size live in a separate on-phone database

@@ -10,7 +10,8 @@ import { findRelicsForPart } from '../data/toolsRepo';
 import { useQuery } from '../data/useQuery';
 import { fonts, makeStyles, space } from '../theme';
 import { formatChance, REFINEMENTS, refinementLabel, type RelicHit } from './relics';
-import { RelicDropSources, RelicRewards, useRelicStyles, VaultedBadge } from './relicViews';
+import { useVarziaRelics } from '../live/useWorldState';
+import { RelicBadge, RelicDropSources, RelicRewards, useRelicStyles } from './relicViews';
 import { WantedRelics } from './WantedRelics';
 
 const REFINEMENT_CHIPS = REFINEMENTS.map((r) => ({ id: r, label: refinementLabel(r) }));
@@ -94,6 +95,8 @@ function HitRow({
   refinement: Refinement;
 }) {
   const relicStyles = useRelicStyles();
+  const varzia = useVarziaRelics();
+  const fromVarzia = hit.uniqueName !== null && varzia.includes(hit.uniqueName);
   return (
     <View style={relicStyles.card}>
       <Pressable
@@ -105,7 +108,7 @@ function HitRow({
         <View style={relicStyles.rowText}>
           <View style={relicStyles.nameRow}>
             <Text style={relicStyles.name}>{hit.name} Relic</Text>
-            {hit.vaulted ? <VaultedBadge /> : null}
+            <RelicBadge vaulted={hit.vaulted} varzia={fromVarzia} />
           </View>
           <Text style={relicStyles.meta} numberOfLines={1}>
             {hit.itemName} · {hit.rarity}
@@ -116,7 +119,12 @@ function HitRow({
       {expanded ? (
         <>
           <RelicRewards db={db} relicId={hit.relicId} refinement={refinement} />
-          <RelicDropSources db={db} relicName={hit.name} vaulted={hit.vaulted} />
+          <RelicDropSources
+            db={db}
+            relicName={hit.name}
+            vaulted={hit.vaulted}
+            varzia={fromVarzia}
+          />
         </>
       ) : null}
     </View>

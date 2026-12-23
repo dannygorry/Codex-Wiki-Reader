@@ -102,6 +102,8 @@ export interface RelicPart {
   relicId: string;
   name: string;
   vaulted: boolean;
+  /** Varzia sells it now. */
+  varzia: boolean;
   parentItemId: string;
   chance: number;
 }
@@ -111,6 +113,8 @@ export interface RelicPick {
   relicId: string;
   name: string;
   vaulted: boolean;
+  /** Varzia sells it now. */
+  varzia: boolean;
   /** Mastery points one opening is expected to bring toward unmastered items. */
   score: number;
   /** The unmastered items it drops parts for, by name. */
@@ -133,6 +137,7 @@ export function rankRelics(plans: PrimePlan[], parts: RelicPart[]): RelicPick[] 
       relicId: part.relicId,
       name: part.name,
       vaulted: part.vaulted,
+      varzia: part.varzia,
       score: 0,
       items: [],
       helps: new Map<string, Item>(),

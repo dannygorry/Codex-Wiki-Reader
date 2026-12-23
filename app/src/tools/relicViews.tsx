@@ -15,6 +15,18 @@ export function VaultedBadge() {
   return <Text style={styles.vaulted}>Vaulted</Text>;
 }
 
+/** On a vaulted relic that Varzia sells now, in place of the Vaulted badge. */
+export function VarziaBadge() {
+  const styles = useStyles();
+  return <Text style={[styles.vaulted, styles.varzia]}>Varzia</Text>;
+}
+
+/** The Varzia badge when she sells the relic, else the Vaulted badge when it is vaulted. */
+export function RelicBadge({ vaulted, varzia }: { vaulted: boolean; varzia: boolean }) {
+  if (varzia) return <VarziaBadge />;
+  return vaulted ? <VaultedBadge /> : null;
+}
+
 /** A round badge in the era's colour with the relic's code, e.g. "Meso" over "Y2". */
 export function EraEmblem({ relicName, size = 52 }: { relicName: string; size?: number }) {
   const styles = useStyles();
@@ -83,10 +95,13 @@ export function RelicDropSources({
   db,
   relicName,
   vaulted,
+  varzia = false,
 }: {
   db: Db;
   relicName: string;
   vaulted: boolean;
+  /** Varzia sells it now. */
+  varzia?: boolean;
 }) {
   const styles = useStyles();
   const [all, setAll] = useState(false);
@@ -99,9 +114,11 @@ export function RelicDropSources({
   else if (sources.data.length === 0)
     body = (
       <Text style={styles.meta}>
-        {vaulted
-          ? 'Vaulted: it no longer drops in missions. Trade for it, or wait for Prime Resurgence.'
-          : 'No drop locations in the data.'}
+        {varzia
+          ? "Vaulted, but Varzia sells it now at Maroo's Bazaar (Mars) for Aya."
+          : vaulted
+            ? 'Vaulted: it no longer drops in missions. Trade for it, or wait for Prime Resurgence.'
+            : 'No drop locations in the data.'}
       </Text>
     );
   else {
@@ -169,6 +186,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
+  varzia: { color: colors.accent, borderColor: colors.accent },
   message: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, padding: space.md },
   rewards: {
     paddingHorizontal: space.md,

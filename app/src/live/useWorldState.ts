@@ -1,9 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import {
   fetchWorldState,
   loadSavedWorldState,
   saveWorldState,
+  varziaRelicIds,
   type SavedWorldState,
   type WorldState,
 } from './worldState';
@@ -87,8 +88,16 @@ function nextChange(state: WorldState, now: number): number | null {
     state.sortie?.expiry,
     state.voidTrader?.activation,
     state.voidTrader?.expiry,
+    state.varzia?.expiry,
   ].filter((t): t is number => typeof t === 'number' && t > now);
   return times.length ? Math.min(...times) : null;
+}
+
+/** The game IDs of the relics Varzia sells now, the same array until they change. */
+export function useVarziaRelics(): readonly string[] {
+  const { state } = useWorldState();
+  const key = varziaRelicIds(state?.varzia, Date.now()).join('|');
+  return useMemo(() => (key ? key.split('|') : []), [key]);
 }
 
 /** The live world state, loaded once for the app and refreshed as described in the spec. */

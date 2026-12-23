@@ -4,7 +4,7 @@
  * Bump BUNDLE_SCHEMA_VERSION whenever the tables below change shape. The
  * content version (meta key "content_version") changes on every sync.
  */
-export const BUNDLE_SCHEMA_VERSION = 2;
+export const BUNDLE_SCHEMA_VERSION = 3;
 
 export const META_KEYS = {
   schemaVersion: 'schema_version',
@@ -93,7 +93,9 @@ CREATE TABLE relics (
   game_id TEXT NOT NULL,
   name TEXT NOT NULL,
   era TEXT NOT NULL,
-  vaulted INTEGER NOT NULL
+  vaulted INTEGER NOT NULL,
+  -- The game's ID for the Intact relic, which the live feed uses (Varzia's stock).
+  unique_name TEXT
 );
 
 CREATE TABLE relic_rewards (
@@ -194,6 +196,7 @@ export interface RelicRow {
   name: string;
   era: string;
   vaulted: number;
+  unique_name: string | null;
 }
 
 export interface RelicRewardRow {

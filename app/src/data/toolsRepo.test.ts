@@ -11,8 +11,11 @@ import {
   getPrimeRelicParts,
   getRelicHitsForItems,
   searchFarmable,
+  getRelicNamesByUniqueNames,
 } from './toolsRepo';
 
+const LIVE = { includeVaulted: false, varzia: [] };
+const ALL = { includeVaulted: true, varzia: [] };
 describe('findItemsByName', () => {
   const db = openSampleDb();
   afterAll(() => db.close());
@@ -63,7 +66,7 @@ describe('findItemsByName', () => {
 
 describe('relic queries', () => {
   const db = openMemoryDb(`
-    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1), ('Lith B2','warframe','Lith B2','Lith',0);
+    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1,NULL), ('Lith B2','warframe','Lith B2','Lith',0,NULL);
     INSERT INTO relic_rewards VALUES
       ('Axi A1','intact','Braton Prime Barrel','/bp','Uncommon',11),
       ('Axi A1','radiant','Braton Prime Barrel','/bp','Uncommon',20),
@@ -86,6 +89,7 @@ describe('relic queries', () => {
         name: 'Lith B2',
         era: 'Lith',
         vaulted: false,
+        uniqueName: null,
         itemName: 'Braton Prime Barrel',
         rarity: 'Common',
         chance: 25.33,
@@ -95,6 +99,7 @@ describe('relic queries', () => {
         name: 'Axi A1',
         era: 'Axi',
         vaulted: true,
+        uniqueName: null,
         itemName: 'Braton Prime Barrel',
         rarity: 'Uncommon',
         chance: 11,
@@ -141,7 +146,7 @@ describe('relic queries', () => {
 
 describe('getRelicHitsForItems', () => {
   const db = openMemoryDb(`
-    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1), ('Lith B2','warframe','Lith B2','Lith',0);
+    INSERT INTO relics VALUES ('Axi A1','warframe','Axi A1','Axi',1,NULL), ('Lith B2','warframe','Lith B2','Lith',0,NULL);
     INSERT INTO relic_rewards VALUES
       ('Axi A1','intact','Braton Prime Barrel','/bp','Uncommon',11),
       ('Axi A1','radiant','Braton Prime Barrel','/bp','Uncommon',20),
@@ -324,7 +329,7 @@ describe('mastery queries', () => {
              ('/b','g','c1','Beta','T',0,30,NULL,NULL,'[]','{}'),
              ('/a','g','c1','alpha','T',0,30,NULL,NULL,'[]','{}'),
              ('/m','g','mods','Serration','T',0,10,NULL,NULL,'[]','{}');
-    INSERT INTO relics VALUES ('Axi A1','g','Axi A1','Axi',1), ('Lith B2','g','Lith B2','Lith',0);
+    INSERT INTO relics VALUES ('Axi A1','g','Axi A1','Axi',1,'/axi-a1'), ('Lith B2','g','Lith B2','Lith',0,'/lith-b2');
     INSERT INTO relic_rewards VALUES
       ('Axi A1','intact','Beta Prime Barrel','/b','Common',30),
       ('Lith B2','intact','Beta Prime Barrel','/b','Uncommon',11),
@@ -339,32 +344,60 @@ describe('mastery queries', () => {
   });
 
   it('gives the best Intact chance among live relics, or among all with the vaulted switch', async () => {
-    const live = await getPrimePartChances(db, false);
+    const live = await getPrimePartChances(db, LIVE);
     expect(live).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Barrel', chance: 11 });
-    const all = await getPrimePartChances(db, true);
+    const all = await getPrimePartChances(db, ALL);
     expect(all).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Barrel', chance: 30 });
   });
 
   it('gives null for a part only vaulted relics drop, ignores other refinements and parentless rewards', async () => {
-    const live = await getPrimePartChances(db, false);
+    const live = await getPrimePartChances(db, LIVE);
     expect(live).toContainEqual({ parentItemId: '/b', partName: 'Beta Prime Stock', chance: null });
     expect(live.filter((p) => p.partName === 'Beta Prime Stock')).toHaveLength(1);
     expect(live.some((p) => p.partName === 'Forma Blueprint')).toBe(false);
   });
 
   it('lists the Intact Prime parts of live relics, or of all relics with the vaulted switch', async () => {
-    const live = await getPrimeRelicParts(db, false);
+    const live = await getPrimeRelicParts(db, LIVE);
     expect(live).toEqual([
-      { relicId: 'Lith B2', name: 'Lith B2', vaulted: false, parentItemId: '/b', chance: 11 },
+      {
+        relicId: 'Lith B2',
+        name: 'Lith B2',
+        vaulted: false,
+        varzia: false,
+        parentItemId: '/b',
+        chance: 11,
+      },
     ]);
-    const all = await getPrimeRelicParts(db, true);
+    const all = await getPrimeRelicParts(db, ALL);
     expect(all).toHaveLength(3);
     expect(all).toContainEqual({
       relicId: 'Axi A1',
       name: 'Axi A1',
       vaulted: true,
+      varzia: false,
       parentItemId: '/b',
       chance: 2,
     });
+  });
+
+  it('counts the vaulted relics Varzia sells, and marks them', async () => {
+    const access = { includeVaulted: false, varzia: ['/axi-a1'] };
+    expect(await getPrimePartChances(db, access)).toContainEqual({
+      parentItemId: '/b',
+      partName: 'Beta Prime Barrel',
+      chance: 30,
+    });
+    const parts = await getPrimeRelicParts(db, access);
+    expect(parts).toHaveLength(3);
+    expect(parts.filter((p) => p.varzia).map((p) => p.relicId)).toEqual(['Axi A1', 'Axi A1']);
+  });
+
+  it('names relics by their game IDs', async () => {
+    expect(await getRelicNamesByUniqueNames(db, ['/lith-b2', '/axi-a1', '/none'])).toEqual([
+      'Axi A1',
+      'Lith B2',
+    ]);
+    expect(await getRelicNamesByUniqueNames(db, [])).toEqual([]);
   });
 });

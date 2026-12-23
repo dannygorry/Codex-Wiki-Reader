@@ -63,11 +63,26 @@ export interface VoidTrader {
   inventory: BaroItem[];
 }
 
+/** One thing Varzia sells. `uniqueName` is the game ID of the thing itself: an item or a relic. */
+export interface VarziaOffer {
+  uniqueName: string;
+  name: string;
+}
+
+/** Varzia's Prime Resurgence stock at Maroo's Bazaar. */
+export interface Varzia {
+  location: string;
+  expiry: number;
+  offers: VarziaOffer[];
+}
+
 export interface WorldState {
   fissures: Fissure[];
   cycles: Cycle[];
   sortie: Sortie | null;
   voidTrader: VoidTrader | null;
+  /** Missing from copies saved before the app read Varzia. */
+  varzia?: Varzia | null;
 }
 
 export interface SavedWorldState {
@@ -155,6 +170,30 @@ function voidTrader(v: unknown): VoidTrader | null {
   return { location: str(o.location) ?? 'a relay', activation, expiry, inventory };
 }
 
+function varzia(v: unknown): Varzia | null {
+  const o = obj(v);
+  const expiry = time(o?.expiry);
+  if (!o || expiry === null) return null;
+  const offers = list(o.inventory).flatMap((i): VarziaOffer[] => {
+    const io = obj(i);
+    const uniqueName = str(io?.uniqueName);
+    // The feed gives store IDs ("/Lotus/StoreItems/Powersuits/…"); the item's own ID has no "StoreItems".
+    return io && uniqueName
+      ? [{ uniqueName: uniqueName.replace('/StoreItems/', '/'), name: str(io.item) ?? uniqueName }]
+      : [];
+  });
+  return { location: str(o.location) ?? "Maroo's Bazaar", expiry, offers };
+}
+
+/** The game IDs of the relics Varzia sells, while she is selling them. */
+export function varziaRelicIds(v: Varzia | null | undefined, now: number): string[] {
+  if (!v || v.expiry <= now) return [];
+  return v.offers
+    .map((o) => o.uniqueName)
+    .filter((u) => u.includes('/Projections/'))
+    .sort();
+}
+
 /** The parts of the feed the app uses. A missing or unreadable section is empty, never an error. */
 export function parseWorldState(raw: unknown): WorldState {
   const o = obj(raw) ?? {};
@@ -163,6 +202,7 @@ export function parseWorldState(raw: unknown): WorldState {
     cycles: CYCLES.flatMap((c) => cycle(o, c) ?? []),
     sortie: sortie(o.sortie),
     voidTrader: voidTrader(o.voidTrader),
+    varzia: varzia(o.vaultTrader),
   };
 }
 
@@ -232,19 +272,33 @@ const eraRank = (era: string): number => {
 
 export type FissureKind = 'normal' | 'steel' | 'storm';
 
-/** Open fissures of one kind (normal by default), optionally of one era, by era then time left. */
+/** Missions that end as soon as the objective is done, so relics open quickly. */
+export const FAST_MISSIONS: ReadonlySet<string> = new Set([
+  'Capture',
+  'Extermination',
+  'Rescue',
+  'Sabotage',
+]);
+
+/**
+ * Open fissures of one kind (normal by default), optionally of one era and one mission type
+ * ('fast' for any of FAST_MISSIONS), by era then time left.
+ */
 export function activeFissures(
   fissures: Fissure[],
   now: number,
-  filter: { kind?: FissureKind; era?: string } = {},
+  filter: { kind?: FissureKind; era?: string; mission?: string } = {},
 ): Fissure[] {
   const kind = filter.kind ?? 'normal';
+  const { mission } = filter;
   return fissures
     .filter(
       (f) =>
         f.expiry > now &&
         (kind === 'storm' ? f.voidStorm : !f.voidStorm && f.steelPath === (kind === 'steel')) &&
-        (!filter.era || f.era === filter.era),
+        (!filter.era || f.era === filter.era) &&
+        (!mission ||
+          (mission === 'fast' ? FAST_MISSIONS.has(f.missionType) : f.missionType === mission)),
     )
     .sort((a, b) => eraRank(a.era) - eraRank(b.era) || a.expiry - b.expiry);
 }

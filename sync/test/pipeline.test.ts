@@ -135,6 +135,7 @@ describe('relics and drop sources in the bundle', () => {
           name: 'Axi A1',
           era: 'Axi',
           vaulted: true,
+          uniqueName: '/Lotus/Types/Game/Projections/T4VoidProjectionABronze',
           rewards: [reward('intact', 11), reward('radiant', 20)],
         },
       ],
@@ -153,8 +154,13 @@ describe('relics and drop sources in the bundle', () => {
     writeBundle(file, result, { itemSource: 'test', builtAt: new Date(0) });
     const db = new DatabaseSync(file, { readOnly: true });
     try {
-      expect(db.prepare('SELECT id, era, vaulted FROM relics').all()).toEqual([
-        { id: 'Axi A1', era: 'Axi', vaulted: 1 },
+      expect(db.prepare('SELECT id, era, vaulted, unique_name FROM relics').all()).toEqual([
+        {
+          id: 'Axi A1',
+          era: 'Axi',
+          vaulted: 1,
+          unique_name: '/Lotus/Types/Game/Projections/T4VoidProjectionABronze',
+        },
       ]);
       expect(
         db.prepare('SELECT refinement, chance FROM relic_rewards ORDER BY chance').all(),

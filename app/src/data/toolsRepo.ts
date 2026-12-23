@@ -52,7 +52,7 @@ const RARITY_ORDER_SQL = "CASE w.rarity WHEN 'Common' THEN 0 WHEN 'Uncommon' THE
 type RelicHitRow = Omit<RelicHit, 'vaulted'> & { vaulted: number };
 
 const HIT_SELECT = `SELECT r.id AS relicId, r.name AS name, r.era AS era, r.vaulted AS vaulted,
-            w.item_name AS itemName, w.rarity AS rarity, w.chance AS chance
+            r.unique_name AS uniqueName, w.item_name AS itemName, w.rarity AS rarity, w.chance AS chance
      FROM relic_rewards w JOIN relics r ON r.id = w.relic_id`;
 const HIT_ORDER = 'ORDER BY w.chance DESC, r.name COLLATE NOCASE, w.item_name';
 
@@ -98,6 +98,7 @@ export async function getRelic(
     name: relic.name,
     era: relic.era,
     vaulted: relic.vaulted === 1,
+    uniqueName: relic.unique_name,
     rewards: rewards.map((w) => ({
       relicId: w.relic_id,
       refinement: w.refinement as Refinement,
@@ -221,35 +222,73 @@ export async function getMasterableItems(db: Db): Promise<Item[]> {
 }
 
 /**
- * Each part of each Prime item with the best Intact chance (a percentage) among the relics
- * allowed: all of them, or only those not vaulted. A part no allowed relic drops has chance
- * null, so the part still counts when judging the item.
+ * Which relics can be had: those not vaulted, all of them with `includeVaulted`, and the
+ * vaulted ones Varzia sells now (`varzia`: their game IDs).
  */
-export async function getPrimePartChances(db: Db, includeVaulted: boolean): Promise<PartChance[]> {
+export interface RelicAccess {
+  includeVaulted: boolean;
+  varzia: readonly string[];
+}
+
+/** SQL for "Varzia sells relic r" and for "relic r can be had", with the parameters of each. */
+function accessSql(access: RelicAccess) {
+  const varzia = access.varzia.length
+    ? `r.unique_name IN (${access.varzia.map(() => '?').join(', ')})`
+    : '0';
+  return {
+    varzia,
+    available: `(r.vaulted = 0 OR ${access.includeVaulted ? 1 : 0} OR ${varzia})`,
+    params: [...access.varzia],
+  };
+}
+
+/** The names of the relics with these game IDs, in name order. */
+export async function getRelicNamesByUniqueNames(
+  db: Db,
+  uniqueNames: readonly string[],
+): Promise<string[]> {
+  if (!uniqueNames.length) return [];
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT name FROM relics WHERE unique_name IN (${uniqueNames.map(() => '?').join(', ')})
+     ORDER BY name`,
+    [...uniqueNames],
+  );
+  return rows.map((r) => r.name);
+}
+
+/**
+ * Each part of each Prime item with the best Intact chance (a percentage) among the relics
+ * that can be had (see `RelicAccess`). A part no such relic drops has chance null, so the part
+ * still counts when judging the item.
+ */
+export async function getPrimePartChances(db: Db, access: RelicAccess): Promise<PartChance[]> {
+  const sql = accessSql(access);
   const rows = await db.getAllAsync<{
     parentItemId: string;
     partName: string;
     chance: number | null;
   }>(
     `SELECT w.parent_item_id AS parentItemId, w.item_name AS partName,
-            MAX(CASE WHEN r.vaulted = 0 OR ? THEN w.chance END) AS chance
+            MAX(CASE WHEN ${sql.available} THEN w.chance END) AS chance
      FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
      WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL
      GROUP BY w.parent_item_id, w.item_name`,
-    [includeVaulted ? 1 : 0],
+    sql.params,
   );
   return rows;
 }
 
-/** Every Intact reward of a Prime item part, by relic: all relics, or only those not vaulted. */
-export async function getPrimeRelicParts(db: Db, includeVaulted: boolean): Promise<RelicPart[]> {
-  const rows = await db.getAllAsync<Omit<RelicPart, 'vaulted'> & { vaulted: number }>(
-    `SELECT r.id AS relicId, r.name AS name, r.vaulted AS vaulted,
+/** Every Intact reward of a Prime item part, by relic, from the relics that can be had. */
+export async function getPrimeRelicParts(db: Db, access: RelicAccess): Promise<RelicPart[]> {
+  const sql = accessSql(access);
+  const rows = await db.getAllAsync<
+    Omit<RelicPart, 'vaulted' | 'varzia'> & { vaulted: number; varzia: number }
+  >(
+    `SELECT r.id AS relicId, r.name AS name, r.vaulted AS vaulted, ${sql.varzia} AS varzia,
             w.parent_item_id AS parentItemId, w.chance AS chance
      FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
-     WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL
-       ${includeVaulted ? '' : 'AND r.vaulted = 0'}`,
-    [],
+     WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL AND ${sql.available}`,
+    [...sql.params, ...sql.params],
   );
-  return rows.map((r) => ({ ...r, vaulted: r.vaulted === 1 }));
+  return rows.map((r) => ({ ...r, vaulted: r.vaulted === 1, varzia: r.varzia === 1 }));
 }

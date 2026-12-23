@@ -142,6 +142,7 @@ describe('rankRelics', () => {
     relicId,
     name: relicId,
     vaulted,
+    varzia: false,
     parentItemId,
     chance,
   });

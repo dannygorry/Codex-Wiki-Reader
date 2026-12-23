@@ -9,7 +9,7 @@ import { useWorldState } from '../../../live/useWorldState';
 import { useYourRelics } from '../../../live/useYourRelics';
 import { makeStyles, space } from '../../../theme';
 
-/** Every open fissure, filtered by kind and era. `era` in the route preselects an era. */
+/** Every open fissure, filtered by kind, era and mission. `era` in the route preselects an era. */
 export default function FissuresScreen() {
   const styles = useStyles();
   const { gameId, era } = useLocalSearchParams<{ gameId: string; era?: string }>();
@@ -25,7 +25,7 @@ export default function FissuresScreen() {
           fissures={live.state.fissures}
           now={now}
           yourEras={yours.eras}
-          eraChips
+          filters
           initialEra={era ?? 'all'}
         />
       ) : live.status === 'loading' ? (

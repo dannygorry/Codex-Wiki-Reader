@@ -13,6 +13,7 @@ import { BaroCard, CyclesCard, LiveStatus, SortieCard } from '../../../../live/L
 import { useNow } from '../../../../live/useNow';
 import { useWorldState } from '../../../../live/useWorldState';
 import { useYourRelics } from '../../../../live/useYourRelics';
+import { VarziaCard } from '../../../../live/VarziaCard';
 import { fissuresForEra } from '../../../../live/worldState';
 import { fonts, makeStyles, radius, space, useColors } from '../../../../theme';
 import { splitRelicName } from '../../../../tools/eras';
@@ -135,6 +136,18 @@ export default function Home() {
             <>
               <SectionHeader title="Baro Ki'Teer" />
               <BaroCard trader={state.voidTrader} now={now} />
+            </>
+          ) : null}
+
+          {state.varzia && state.varzia.expiry > now ? (
+            <>
+              <SectionHeader title="Prime Resurgence" />
+              <VarziaCard
+                varzia={state.varzia}
+                now={now}
+                db={loaded.db}
+                mastered={yours.mastery?.mastered ?? null}
+              />
             </>
           ) : null}
         </>
