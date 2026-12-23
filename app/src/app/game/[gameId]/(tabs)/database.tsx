@@ -2,6 +2,7 @@ import { CATEGORY_GROUPS } from '@codex/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTabGameId } from '../../../../data/GameIdContext';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +28,8 @@ export default function GameHub() {
   const bundles = useBundles();
   const loaded = useGame(gameId);
   const { db: userDb } = useUserData();
+  const [recentOpen, setRecentOpen] = useState(false);
+  const [featuredOpen, setFeaturedOpen] = useState(false);
   const data = useQuery(loaded ? `hub:${gameId}` : null, async () => ({
     categories: await getCategories(loaded!.db),
     featured: await getFeaturedItems(loaded!.db, 10),
@@ -70,41 +73,45 @@ export default function GameHub() {
 
       {recent.status === 'ready' && recent.data.length ? (
         <>
-          <SectionHeader title="Continue reading" />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.row}
-          >
-            {recent.data.map((r) => (
-              <ItemCard
-                key={r.item.id}
-                gameId={gameId}
-                item={r.item}
-                imagesEnabled={game.imagesEnabled}
-              />
-            ))}
-          </ScrollView>
+          <SectionHeader
+            title="Continue reading"
+            open={recentOpen}
+            onToggle={() => setRecentOpen(!recentOpen)}
+          />
+          {recentOpen ? (
+            <View style={styles.row}>
+              {recent.data.map((r) => (
+                <ItemCard
+                  key={r.item.id}
+                  gameId={gameId}
+                  item={r.item}
+                  imagesEnabled={game.imagesEnabled}
+                />
+              ))}
+            </View>
+          ) : null}
         </>
       ) : null}
 
       {featured.length ? (
         <>
-          <SectionHeader title="Popular pages" />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.row}
-          >
-            {featured.map((item) => (
-              <ItemCard
-                key={item.id}
-                gameId={gameId}
-                item={item}
-                imagesEnabled={game.imagesEnabled}
-              />
-            ))}
-          </ScrollView>
+          <SectionHeader
+            title="Popular pages"
+            open={featuredOpen}
+            onToggle={() => setFeaturedOpen(!featuredOpen)}
+          />
+          {featuredOpen ? (
+            <View style={styles.row}>
+              {featured.map((item) => (
+                <ItemCard
+                  key={item.id}
+                  gameId={gameId}
+                  item={item}
+                  imagesEnabled={game.imagesEnabled}
+                />
+              ))}
+            </View>
+          ) : null}
         </>
       ) : null}
 
@@ -192,7 +199,7 @@ const useStyles = makeStyles((colors) => ({
   title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.headerText, marginTop: 2 },
   subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: space.xs },
   search: { marginTop: space.lg },
-  row: { gap: space.md, paddingRight: space.lg },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   tile: {
     width: '47.5%',

@@ -11,7 +11,7 @@ import {
 import { useQuery } from '../data/useQuery';
 import { pageHref } from '../navigation';
 import { fonts, makeStyles, space } from '../theme';
-import { Chips } from './Chips';
+import { ChipMenu } from './Chips';
 import { ItemRow, RowSeparator } from './ItemRow';
 import { SearchInput } from './SearchField';
 import { Snippet } from './Snippet';
@@ -116,7 +116,7 @@ export function SearchView({
         />
         {chips.length ? (
           <View style={styles.chips}>
-            <Chips chips={chips} active={categoryId} onChange={setCategoryId} />
+            <ChipMenu label="Category" chips={chips} active={categoryId} onChange={setCategoryId} />
           </View>
         ) : null}
       </View>

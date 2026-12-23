@@ -5,7 +5,7 @@ import { itemHref } from '../navigation';
 import { fonts, makeStyles, radius, space } from '../theme';
 import { PressableLink } from './PressableLink';
 
-/** A card for horizontal rows such as "Popular pages" and "Continue reading". */
+/** A card for the wrapped rows "Popular pages" and "Continue reading". */
 export function ItemCard({
   gameId,
   item,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Chips } from '../components/Chips';
+import { ChipMenu, Chips } from '../components/Chips';
 import { fonts, makeStyles, radius, space } from '../theme';
 import { FissureRow } from './LiveSections';
 import { activeFissures, ERAS, type Fissure, type FissureKind } from './worldState';
@@ -57,12 +57,18 @@ export function FissureList({
       <Chips chips={KINDS} active={kind} onChange={(id) => setKind(id as FissureKind)} />
       {filters ? (
         <>
-          <Chips
+          <ChipMenu
+            label="Era"
             chips={[{ id: 'all', label: 'All eras' }, ...ERAS.map((e) => ({ id: e, label: e }))]}
             active={era}
             onChange={setEra}
           />
-          <Chips chips={missionChips(ofKind)} active={mission} onChange={setMission} />
+          <ChipMenu
+            label="Mission"
+            chips={missionChips(ofKind)}
+            active={mission}
+            onChange={setMission}
+          />
         </>
       ) : null}
       <View style={styles.card}>

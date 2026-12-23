@@ -3,7 +3,7 @@ import type { Item } from '@codex/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Chips } from '../components/Chips';
+import { ChipMenu } from '../components/Chips';
 import { SearchInput } from '../components/SearchField';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
@@ -137,7 +137,8 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
             placeholder="Search items"
             accessibilityLabel="Search items"
           />
-          <Chips
+          <ChipMenu
+            label="Category"
             chips={chips}
             active={category}
             onChange={(id) => {
