@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemCard } from '../../../../components/ItemCard';
 import { PressableLink } from '../../../../components/PressableLink';
+import { ScreenTitle } from '../../../../components/ScreenTitle';
 import { SearchButton } from '../../../../components/SearchField';
 import { SectionHeader } from '../../../../components/SectionHeader';
 import { LoadingView, MessageView } from '../../../../components/StateView';
@@ -59,10 +60,11 @@ export default function GameHub() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space.md }]}
     >
       <Text style={styles.kicker}>{game.wikiName}</Text>
-      <Text style={styles.title}>{game.name}</Text>
-      <Text style={styles.subtitle}>
-        {total} items · {categories.length} categories · offline
-      </Text>
+      <ScreenTitle
+        title={game.name}
+        subtitle={`${total} items · ${categories.length} categories · offline`}
+        style={styles.title}
+      />
 
       <View style={styles.search}>
         <SearchButton
@@ -196,8 +198,7 @@ const useStyles = makeStyles((colors) => ({
     textTransform: 'uppercase',
     letterSpacing: 1.2,
   },
-  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.headerText, marginTop: 2 },
-  subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: space.xs },
+  title: { marginTop: 2 },
   search: { marginTop: space.lg },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
@@ -213,7 +214,7 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   tileImage: { position: 'absolute', top: 6, right: -8, width: '75%', height: '80%' },
-  tileName: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
+  tileName: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   tileCount: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
   credit: {
     fontFamily: fonts.body,

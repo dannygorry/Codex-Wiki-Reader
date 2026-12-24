@@ -34,9 +34,9 @@ export function FoldingSection({
 const useStyles = makeStyles((colors) => ({
   wrap: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
-  title: { flex: 1, fontFamily: fonts.heading, color: colors.text },
+  title: { flex: 1, fontFamily: fonts.display, color: colors.text, letterSpacing: 0.5 },
   chevron: {
-    fontFamily: fonts.heading,
+    fontFamily: fonts.bodyMedium,
     fontSize: 22,
     color: colors.accent,
     width: 24,

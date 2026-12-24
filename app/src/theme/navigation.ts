@@ -8,7 +8,7 @@ export function stackScreenOptions(colors: Palette): Extract<StackOptions, objec
   return {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.headerText,
-    headerTitleStyle: { fontFamily: fonts.heading },
+    headerTitleStyle: { fontFamily: fonts.display },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.background },
     animation: 'slide_from_right',

@@ -2,8 +2,11 @@ export type { Palette } from './palette';
 export { makeStyles, useColors } from './themeStore';
 
 export const fonts = {
-  heading: 'SpaceGrotesk_600SemiBold',
-  headingBold: 'SpaceGrotesk_700Bold',
+  /** Orokin-style capitals for screen titles, section titles and article headings. */
+  display: 'Cinzel_600SemiBold',
+  displayBold: 'Cinzel_700Bold',
+  heading: 'Inter_600SemiBold',
+  headingBold: 'Inter_700Bold',
   body: 'Inter_400Regular',
   bodyItalic: 'Inter_400Regular_Italic',
   bodyMedium: 'Inter_500Medium',

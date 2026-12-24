@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MasteryRing } from '../../../../components/MasteryRing';
 import { PressableLink } from '../../../../components/PressableLink';
+import { ScreenTitle } from '../../../../components/ScreenTitle';
 import { SearchButton } from '../../../../components/SearchField';
 import { SectionHeader } from '../../../../components/SectionHeader';
 import { LoadingView, MessageView } from '../../../../components/StateView';
@@ -64,10 +66,7 @@ export default function Home() {
       }
     >
       <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>Codex</Text>
-          <Text style={styles.subtitle}>Warframe companion</Text>
-        </View>
+        <ScreenTitle title="Codex" subtitle="Warframe companion" style={styles.headerText} />
         <Pressable
           onPress={() =>
             router.navigate({ pathname: '/game/[gameId]/appearance', params: { gameId } })
@@ -162,21 +161,17 @@ export default function Home() {
             href={{ pathname: '/game/[gameId]/mastery', params: { gameId } }}
             style={styles.mastery}
           >
-            <View style={styles.masteryTop}>
+            <MasteryRing percent={percent} size={64} />
+            <View style={styles.bestText}>
               <Text style={styles.masteryCount}>
                 {stats.done}
                 <Text style={styles.masteryOf}> / {stats.total} mastered</Text>
               </Text>
-              <Text style={styles.accentBold}>
-                {percent < 10 ? Math.floor(percent * 10) / 10 : Math.floor(percent)}%
+              <Text style={styles.bestMeta}>
+                {(stats.totalPoints - stats.points).toLocaleString()} mastery points still to earn
               </Text>
             </View>
-            <View style={styles.bar}>
-              <View style={[styles.fill, { width: `${percent}%` }]} />
-            </View>
-            <Text style={styles.bestMeta}>
-              {(stats.totalPoints - stats.points).toLocaleString()} mastery points still to earn
-            </Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </PressableLink>
         </>
       ) : null}
@@ -201,8 +196,6 @@ const useStyles = makeStyles((colors) => ({
     marginTop: space.xs,
   },
   pressed: { opacity: 0.7 },
-  title: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.headerText },
-  subtitle: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 2 },
   search: { marginTop: space.lg },
   status: { marginTop: space.md },
   best: {
@@ -216,21 +209,19 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.accent,
   },
   bestText: { flex: 1, gap: 2 },
-  bestName: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
+  bestName: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   bestMeta: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   accent: { color: colors.accent },
-  accentBold: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.accent },
   mastery: {
-    gap: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
     padding: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  masteryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   masteryCount: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.text },
   masteryOf: { fontFamily: fonts.heading, fontSize: 14, color: colors.textMuted },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
 }));

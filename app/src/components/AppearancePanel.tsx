@@ -5,13 +5,22 @@ import { fonts, makeStyles, radius, space, useColors } from '../theme';
 import {
   DEFAULT_SLOTS,
   normalizeHex,
+  PRESETS,
+  sameSlots,
   SLOT_HINTS,
   SLOT_LABELS,
   SLOTS,
   type Slot,
   swatchRows,
 } from '../theme/palette';
-import { randomizeTheme, resetSlot, resetTheme, setSlot, useThemeSlots } from '../theme/themeStore';
+import {
+  applyPreset,
+  randomizeTheme,
+  resetSlot,
+  resetTheme,
+  setSlot,
+  useThemeSlots,
+} from '../theme/themeStore';
 
 /**
  * The app's colours, set the way Warframe's appearance panel sets a Warframe's: six slots, each
@@ -25,6 +34,38 @@ export function AppearancePanel() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Preview />
+      <View style={styles.presets}>
+        {PRESETS.map((preset) => {
+          const selected = sameSlots(slots, preset.slots);
+          return (
+            <Pressable
+              key={preset.name}
+              onPress={() => {
+                applyPreset(preset.slots);
+                setOpen(null);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${preset.name} colours`}
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [
+                styles.preset,
+                selected && styles.presetSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.presetDots}>
+                {(['primary', 'secondary', 'accents'] as const).map((slot) => (
+                  <View
+                    key={slot}
+                    style={[styles.presetDot, { backgroundColor: preset.slots[slot] }]}
+                  />
+                ))}
+              </View>
+              <Text style={styles.presetName}>{preset.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <View style={styles.panel}>
         {SLOTS.map((slot) => (
           <View key={slot}>
@@ -163,9 +204,9 @@ function ColorGrid({ slot, value }: { slot: Slot; value: string }) {
           accessibilityLabel={`${SLOT_LABELS[slot]} hex colour`}
           style={[styles.hexInput, !valid && styles.hexInvalid]}
           placeholderTextColor={colors.textMuted}
-          placeholder="#5EEAD4"
+          placeholder="#CFAE6B"
         />
-        {!valid ? <Text style={styles.error}>Use 6 hex digits, like #5EEAD4</Text> : null}
+        {!valid ? <Text style={styles.error}>Use 6 hex digits, like #CFAE6B</Text> : null}
       </View>
     </View>
   );
@@ -194,6 +235,30 @@ function Preview() {
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.lg },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  preset: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  presetSelected: { borderColor: colors.accent, backgroundColor: colors.accentDim },
+  presetDots: { flexDirection: 'row' },
+  presetDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginRight: -4,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  presetName: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text, marginLeft: 4 },
   panel: {
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
@@ -276,7 +341,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   previewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  previewTitle: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
+  previewTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   previewTimer: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.timer },
   previewBar: {
     height: 6,

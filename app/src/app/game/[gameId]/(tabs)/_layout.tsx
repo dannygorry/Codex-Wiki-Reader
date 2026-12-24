@@ -20,7 +20,11 @@ export default function GameTabs() {
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: colors.background },
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+          tabBarStyle: {
+            backgroundColor: colors.background,
+            borderTopWidth: 1,
+            borderTopColor: colors.accent,
+          },
           tabBarActiveTintColor: colors.accent,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: 11 },

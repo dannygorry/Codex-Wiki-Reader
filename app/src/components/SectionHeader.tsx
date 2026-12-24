@@ -35,6 +35,7 @@ export function SectionHeader({
       ) : (
         <Text style={styles.title}>{title}</Text>
       )}
+      <View style={styles.line} />
       {action ? (
         <Link href={action.href} style={styles.action}>
           {action.label}
@@ -47,18 +48,14 @@ export function SectionHeader({
 const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space.sm,
     marginTop: space.xl,
     marginBottom: space.md,
   },
-  toggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  title: {
-    fontFamily: fonts.heading,
-    fontSize: 13,
-    color: colors.accent,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  title: { fontFamily: fonts.displayBold, fontSize: 14, color: colors.accent, letterSpacing: 1 },
+  // A thin accent line runs from the title to the link, Orokin style.
+  line: { flex: 1, height: 1, backgroundColor: colors.accent, opacity: 0.3 },
   action: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
 }));

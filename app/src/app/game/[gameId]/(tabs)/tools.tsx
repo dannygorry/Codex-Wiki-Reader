@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressableLink } from '../../../../components/PressableLink';
+import { ScreenTitle } from '../../../../components/ScreenTitle';
 import { useTabGameId } from '../../../../data/GameIdContext';
 import { toolHref } from '../../../../navigation';
 import { TOOLS } from '../../../../tools/registry';
@@ -14,7 +15,7 @@ export default function ToolsTab() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Tools</Text>
+        <ScreenTitle title="Tools" />
         {TOOLS.length === 0 ? <Text style={styles.empty}>No tools for this game yet.</Text> : null}
         {TOOLS.map((tool) => (
           <PressableLink key={tool.id} href={toolHref(gameId, tool.id)} style={styles.card}>
@@ -36,7 +37,6 @@ export default function ToolsTab() {
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.md },
-  title: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.headerText },
   empty: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
   card: {
     flexDirection: 'row',
@@ -57,6 +57,6 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   text: { flex: 1 },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
+  cardTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
   blurb: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
 }));

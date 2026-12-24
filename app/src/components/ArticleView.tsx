@@ -12,6 +12,7 @@ import { fonts, makeStyles, radius, space } from '../theme';
 import { Chips } from './Chips';
 import { FoldingSection } from './FoldingSection';
 import { HtmlView } from './HtmlView';
+import { OrokinRule } from './OrokinRule';
 import { QuickFacts } from './QuickFacts';
 import { RankBadge } from './RankBadge';
 import { TextSizeControl, useTextSize } from './TextSize';
@@ -80,13 +81,21 @@ export function ArticleView({
         </View>
       ) : null}
 
-      <View style={styles.titleRow}>
-        <Text style={[styles.title, { fontSize: 30 * Math.min(scale, 1.2) }]}>
+      <View style={styles.titleBlock}>
+        <Text
+          style={[styles.title, { fontSize: 28 * Math.min(scale, 1.2) }]}
+          accessibilityRole="header"
+        >
           {item?.name ?? article?.title}
         </Text>
-        {item ? <RankBadge maxRank={item.maxRank} /> : null}
+        <OrokinRule centered />
+        {item ? (
+          <View style={styles.typeRow}>
+            <Text style={styles.type}>{item.type}</Text>
+            <RankBadge maxRank={item.maxRank} />
+          </View>
+        ) : null}
       </View>
-      {item ? <Text style={styles.type}>{item.type}</Text> : <View style={styles.typeGap} />}
 
       {item ? <QuickFacts facts={item.quickFacts} /> : null}
 
@@ -172,27 +181,26 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   heroImage: { flex: 1 },
-  titleRow: {
+  titleBlock: { alignItems: 'stretch', gap: space.sm, marginBottom: space.lg },
+  title: {
+    fontFamily: fonts.displayBold,
+    color: colors.text,
+    textAlign: 'center',
+    letterSpacing: 0.5,
+  },
+  typeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
+    justifyContent: 'center',
+    gap: space.sm,
   },
-  title: { flex: 1, fontFamily: fonts.headingBold, color: colors.text },
-  type: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    color: colors.accent,
-    marginTop: 2,
-    marginBottom: space.lg,
-  },
-  typeGap: { height: space.lg },
+  type: { fontFamily: fonts.body, fontSize: 14, color: colors.accent },
   noArticle: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted, marginTop: space.xl },
   tabs: { marginTop: space.lg },
   body: { marginTop: space.md },
   lead: { marginBottom: space.md },
   h3: {
-    fontFamily: fonts.heading,
+    fontFamily: fonts.display,
     color: colors.text,
     marginTop: space.md,
     marginBottom: space.sm,

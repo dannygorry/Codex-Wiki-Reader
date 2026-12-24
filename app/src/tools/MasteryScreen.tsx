@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ChipMenu } from '../components/Chips';
+import { MasteryRing } from '../components/MasteryRing';
 import { SearchInput } from '../components/SearchField';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
@@ -102,23 +103,20 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
     <View style={styles.header}>
       <View style={styles.summary}>
         <View style={styles.summaryTop}>
-          <Text style={styles.big}>
-            {stats.done}
-            <Text style={styles.bigOf}> / {stats.total} mastered</Text>
-          </Text>
-          <Text style={styles.percent}>
-            {percent < 10 ? Math.floor(percent * 10) / 10 : Math.floor(percent)}%
-          </Text>
+          <MasteryRing percent={percent} size={84} />
+          <View style={styles.summaryText}>
+            <Text style={styles.big}>
+              {stats.done}
+              <Text style={styles.bigOf}> / {stats.total} mastered</Text>
+            </Text>
+            <Text style={styles.note}>
+              {left > 0
+                ? `${left.toLocaleString()} mastery points still to earn.`
+                : 'Everything here is mastered.'}
+            </Text>
+          </View>
         </View>
-        <View style={styles.bar}>
-          <View style={[styles.fill, { width: `${percent}%` }]} />
-        </View>
-        <Text style={styles.note}>
-          {left > 0
-            ? `${left.toLocaleString()} mastery points still to earn.`
-            : 'Everything here is mastered.'}{' '}
-          Star Chart nodes and Intrinsics are not counted.
-        </Text>
+        <Text style={styles.note}>Star Chart nodes and Intrinsics are not counted.</Text>
       </View>
       <Segmented tabs={TABS} active={tab} onChange={setTab} />
       {tab === 'relics' ? (
@@ -336,14 +334,12 @@ const useStyles = makeStyles((colors) => ({
   content: { padding: space.lg, gap: space.sm, maxWidth: 720, width: '100%', alignSelf: 'center' },
   header: { gap: space.md, marginBottom: space.xs },
   summary: { gap: space.sm },
-  summaryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  big: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.text },
-  bigOf: { fontFamily: fonts.heading, fontSize: 16, color: colors.textMuted },
-  percent: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.accent },
+  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  summaryText: { flex: 1, gap: space.xs },
+  big: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.text },
+  bigOf: { fontFamily: fonts.heading, fontSize: 15, color: colors.textMuted },
   note: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
   error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.progress },
   segmented: {
     flexDirection: 'row',
     padding: 3,

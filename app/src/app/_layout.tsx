@@ -1,11 +1,12 @@
+import { Cinzel_600SemiBold, Cinzel_700Bold } from '@expo-google-fonts/cinzel';
 import {
   Inter_400Regular,
   Inter_400Regular_Italic,
   Inter_500Medium,
+  Inter_600SemiBold,
   Inter_700Bold,
   Inter_700Bold_Italic,
 } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,10 +26,11 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_400Regular_Italic,
     Inter_500Medium,
+    Inter_600SemiBold,
     Inter_700Bold,
     Inter_700Bold_Italic,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
+    Cinzel_600SemiBold,
+    Cinzel_700Bold,
   });
   const [themeReady, setThemeReady] = useState(false);
   const colors = useColors();

@@ -45,6 +45,10 @@ export function resetSlot(slot: Slot) {
   setSlot(slot, DEFAULT_SLOTS[slot]);
 }
 
+export function applyPreset(next: SlotColors) {
+  apply(next, true);
+}
+
 export function randomizeTheme() {
   apply(randomSlots(), true);
 }

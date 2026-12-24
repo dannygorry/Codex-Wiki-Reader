@@ -2,6 +2,7 @@ import { useTabGameId } from '../../../../data/GameIdContext';
 import { SectionList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ItemRow, RowSeparator } from '../../../../components/ItemRow';
+import { ScreenTitle } from '../../../../components/ScreenTitle';
 import { LoadingView } from '../../../../components/StateView';
 import { useGame } from '../../../../data/BundleProvider';
 import { useResolvedItems } from '../../../../data/hooks';
@@ -40,7 +41,7 @@ export default function SavedTab() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <Text style={styles.title}>Saved</Text>
+      <ScreenTitle title="Saved" style={styles.title} />
       <SectionList
         sections={sections}
         keyExtractor={(r) => r.item.id}
@@ -70,13 +71,7 @@ export default function SavedTab() {
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  title: {
-    fontFamily: fonts.headingBold,
-    fontSize: 30,
-    color: colors.headerText,
-    paddingHorizontal: space.lg,
-    paddingTop: space.md,
-  },
+  title: { paddingHorizontal: space.lg, paddingTop: space.md },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl },
   header: {
     flexDirection: 'row',

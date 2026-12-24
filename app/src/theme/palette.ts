@@ -27,14 +27,35 @@ export const SLOT_HINTS: Record<Slot, string> = {
   energy: 'Progress bars',
 };
 
+/** Orokin gold: deep navy with gold. The app's default colours. */
 export const DEFAULT_SLOTS: SlotColors = {
-  primary: '#0B0E13',
-  secondary: '#131821',
-  tertiary: '#252C38',
-  accents: '#5EEAD4',
-  emissive: '#5EEAD4',
-  energy: '#5EEAD4',
+  primary: '#0F1320',
+  secondary: '#171C2B',
+  tertiary: '#2E3346',
+  accents: '#CFAE6B',
+  emissive: '#E3C88A',
+  energy: '#CFAE6B',
 };
+
+/** Ready-made colour sets in the appearance panel. The first is the default. */
+export const PRESETS: readonly { name: string; slots: SlotColors }[] = [
+  { name: 'Orokin gold', slots: DEFAULT_SLOTS },
+  {
+    name: 'Teal',
+    slots: {
+      primary: '#0B0E13',
+      secondary: '#131821',
+      tertiary: '#252C38',
+      accents: '#5EEAD4',
+      emissive: '#5EEAD4',
+      energy: '#5EEAD4',
+    },
+  },
+];
+
+export function sameSlots(a: SlotColors, b: SlotColors): boolean {
+  return SLOTS.every((slot) => a[slot] === b[slot]);
+}
 
 export interface Palette {
   background: string;

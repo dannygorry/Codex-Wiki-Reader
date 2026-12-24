@@ -5,7 +5,9 @@ import {
   normalizeHex,
   paletteFrom,
   parseSlots,
+  PRESETS,
   randomSlots,
+  sameSlots,
   SLOTS,
   swatchRows,
 } from './palette';
@@ -27,20 +29,20 @@ describe('normalizeHex', () => {
 });
 
 describe('paletteFrom', () => {
-  it('keeps the original look for the default colours', () => {
+  it('gives the Orokin gold look for the default colours', () => {
     const p = paletteFrom(DEFAULT_SLOTS);
     expect(p).toMatchObject({
-      background: '#0B0E13',
-      surface: '#131821',
-      border: '#252C38',
+      background: '#0F1320',
+      surface: '#171C2B',
+      border: '#2E3346',
       text: '#E6EAF0',
-      accent: '#5EEAD4',
-      accentDim: 'rgba(94, 234, 212, 0.14)',
-      timer: '#5EEAD4',
-      progress: '#5EEAD4',
+      accent: '#CFAE6B',
+      accentDim: 'rgba(207, 174, 107, 0.14)',
+      timer: '#E3C88A',
+      progress: '#CFAE6B',
       statusBar: 'light',
     });
-    expect(p.surfaceRaised).toBe(mix('#131821', '#252C38', 0.4));
+    expect(p.surfaceRaised).toBe(mix('#171C2B', '#2E3346', 0.4));
   });
 
   it('switches to dark text and status bar icons on a light background and cards', () => {
@@ -60,7 +62,16 @@ describe('paletteFrom', () => {
     const p = paletteFrom({ ...DEFAULT_SLOTS, emissive: '#FF0000', energy: '#00FF00' });
     expect(p.timer).toBe('#FF0000');
     expect(p.progress).toBe('#00FF00');
-    expect(p.accent).toBe('#5EEAD4');
+    expect(p.accent).toBe('#CFAE6B');
+  });
+});
+
+describe('PRESETS', () => {
+  it('starts with the default colours and holds only valid, distinct sets', () => {
+    expect(PRESETS[0]!.slots).toBe(DEFAULT_SLOTS);
+    for (const preset of PRESETS) expect(parseSlots(preset.slots)).toEqual(preset.slots);
+    expect(sameSlots(PRESETS[0]!.slots, PRESETS[1]!.slots)).toBe(false);
+    expect(sameSlots(DEFAULT_SLOTS, { ...DEFAULT_SLOTS })).toBe(true);
   });
 });
 
