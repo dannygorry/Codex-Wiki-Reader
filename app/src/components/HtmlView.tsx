@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Fragment, memo, useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { isBlankText, isBlock, parseHtml, type HtmlElement, type HtmlNode } from '../html/parse';
+import { layoutTable, textOf, type Cell } from '../html/tables';
 import { bodyFont, fonts, makeStyles, type Palette, radius, space, useColors } from '../theme';
 
 export interface HtmlViewProps {
@@ -28,8 +29,6 @@ interface InlineStyle {
 }
 
 const BASE_SIZE = 16;
-const COL_MIN = 96;
-const COL_MAX = 180;
 
 /**
  * Renders the sanitized article HTML with native components. The input only
@@ -256,83 +255,95 @@ function renderImage(el: HtmlElement, ctx: Ctx, key: string): ReactNode {
   );
 }
 
-function rowsOf(table: HtmlElement): HtmlElement[] {
-  const rows: HtmlElement[] = [];
-  for (const c of table.children) {
-    if (c.type !== 'element') continue;
-    if (c.tag === 'tr') rows.push(c);
-    else if (['thead', 'tbody', 'tfoot'].includes(c.tag)) rows.push(...rowsOf(c));
-  }
-  return rows;
-}
-
-/** Tables scroll sideways; each cell has a bounded width so long tables stay readable. */
+/** Lays a table out to fit the screen width (see `layoutTable`); nothing scrolls sideways. */
 function renderTable(el: HtmlElement, ctx: Ctx, key: string): ReactNode {
-  const rows = rowsOf(el);
-  if (!rows.length) return null;
+  const model = layoutTable(el, ctx.maxWidth);
+  if (model.kind === 'hidden') return null;
   const caption = el.children.find(
     (c): c is HtmlElement => c.type === 'element' && c.tag === 'caption',
   );
-  const cellsOf = (row: HtmlElement) =>
-    row.children.filter(
-      (c): c is HtmlElement => c.type === 'element' && (c.tag === 'td' || c.tag === 'th'),
-    );
-  const spanOf = (cell: HtmlElement) => Math.max(1, Number(cell.attrs.colspan) || 1);
-  const cols = Math.max(
-    1,
-    ...rows.map((row) => cellsOf(row).reduce((n, cell) => n + spanOf(cell), 0)),
+  const small = { ...ctx, scale: ctx.scale * 0.9 };
+  const strong = (cell: Cell, k: string) => (
+    <Text key={k} style={[bodyText(small), { fontFamily: fonts.bodyBold }]}>
+      {cell.text}
+    </Text>
   );
-  // Same width for every column so rows line up; wide tables scroll sideways.
-  const colWidth = Math.min(COL_MAX, Math.max(COL_MIN, ctx.maxWidth / cols));
-  return (
-    <View key={key} style={ctx.styles.tableWrap}>
-      {caption ? <Text style={[bodyText(ctx), ctx.styles.caption]}>{textOf(caption)}</Text> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator>
-        <View style={ctx.styles.table}>
-          {rows.map((row, r) => (
-            <View key={`${key}.${r}`} style={ctx.styles.tr}>
-              {cellsOf(row).map((cell, c) => {
-                const span = spanOf(cell);
-                return (
-                  <View
-                    key={`${key}.${r}.${c}`}
-                    style={[
-                      ctx.styles.cell,
-                      cell.tag === 'th' && ctx.styles.th,
-                      { width: colWidth * span },
-                    ]}
-                  >
-                    {cell.tag === 'th' ? (
-                      <Text
-                        style={[
-                          bodyText({ ...ctx, scale: ctx.scale * 0.9 }),
-                          { fontFamily: fonts.bodyBold },
-                        ]}
-                      >
-                        {textOf(cell)}
-                      </Text>
-                    ) : (
-                      renderBlocks(
-                        cell.children,
-                        { ...ctx, scale: ctx.scale * 0.9, maxWidth: colWidth * span - space.md },
-                        `${key}.${r}.${c}`,
-                      )
-                    )}
+  const content = (cell: Cell, maxWidth: number, k: string) =>
+    cell.th ? strong(cell, k) : renderBlocks(cell.el.children, { ...small, maxWidth }, k);
+
+  let body: ReactNode;
+  if (model.kind === 'grid') {
+    const colWidth = ctx.maxWidth / model.cols;
+    body = (
+      <View style={ctx.styles.table}>
+        {model.rows.map((row, r) => (
+          <View key={`${key}.${r}`} style={ctx.styles.tr}>
+            {row.map((cell, c) => (
+              <View
+                key={`${key}.${r}.${c}`}
+                style={[ctx.styles.cell, cell.th && ctx.styles.th, { flex: cell.span }]}
+              >
+                {content(cell, colWidth * cell.span - space.md, `${key}.${r}.${c}`)}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  } else if (model.kind === 'cards') {
+    const leadWidth = ctx.maxWidth - space.md * 2;
+    const statWidth = Math.floor((leadWidth - space.md * 2) / 3);
+    body = model.groups.map((group, g) => (
+      <View key={`${key}.${g}`} style={ctx.styles.cardGroup}>
+        {group.title ? (
+          <Text style={[bodyText(small), ctx.styles.cardTitle]}>{group.title.text}</Text>
+        ) : null}
+        <View style={ctx.styles.card}>
+          {group.entries.map((fields, e) => (
+            // The first field leads the entry; the rest sit beside each other as small stats.
+            <View key={e} style={[ctx.styles.cardEntry, e > 0 && ctx.styles.cardDivider]}>
+              {fields[0] ? content(fields[0].cell, leadWidth, `${key}.${g}.${e}.lead`) : null}
+              <View style={ctx.styles.stats}>
+                {fields.slice(1).map((f, i) => (
+                  <View key={i} style={{ minWidth: statWidth, maxWidth: leadWidth }}>
+                    <Text style={ctx.styles.statLabel}>{f.label}</Text>
+                    {content(f.cell, leadWidth, `${key}.${g}.${e}.${i}`)}
                   </View>
-                );
-              })}
+                ))}
+              </View>
             </View>
           ))}
         </View>
-      </ScrollView>
+      </View>
+    ));
+  } else {
+    const gap = space.sm;
+    const tileWidth = Math.floor((ctx.maxWidth - gap * 2) / 3);
+    body = model.rows.map((row, r) =>
+      row.kind === 'title' ? (
+        <Text key={`${key}.${r}`} style={[bodyText(small), ctx.styles.tileTitle]}>
+          {row.cell.text}
+        </Text>
+      ) : (
+        <View key={`${key}.${r}`} style={ctx.styles.tiles}>
+          {row.cells.map(({ cell, wide }, c) => {
+            const w = wide ? ctx.maxWidth : tileWidth;
+            return (
+              <View key={c} style={[ctx.styles.tile, { width: w }]}>
+                {content(cell, w - space.sm * 2, `${key}.${r}.${c}`)}
+              </View>
+            );
+          })}
+        </View>
+      ),
+    );
+  }
+  return (
+    <View key={key} style={ctx.styles.tableWrap}>
+      {caption ? <Text style={[bodyText(ctx), ctx.styles.caption]}>{textOf(caption)}</Text> : null}
+      {body}
     </View>
   );
-}
-
-function textOf(node: HtmlNode): string {
-  if (node.type === 'text') return node.text;
-  if (node.tag === 'br') return '\n';
-  return node.children.map(textOf).join('').trim();
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -379,4 +390,14 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   th: { backgroundColor: colors.surfaceRaised },
+  cardGroup: { marginBottom: space.md },
+  cardTitle: { fontFamily: fonts.bodyBold, marginBottom: space.xs },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, overflow: 'hidden' },
+  cardEntry: { paddingHorizontal: space.md, paddingVertical: space.sm },
+  cardDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
+  statLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  tileTitle: { fontFamily: fonts.bodyBold, marginTop: space.sm, marginBottom: space.xs },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm },
+  tile: { backgroundColor: colors.surfaceRaised, borderRadius: radius.sm, padding: space.sm },
 }));

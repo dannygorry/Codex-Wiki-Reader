@@ -106,7 +106,7 @@ export function ArticleView({
 
           {tab ? (
             <View style={styles.body} key={tab.id}>
-              {groupSections(tab.sections).map((group) => {
+              {groupSections(tab.sections).map((group, g, groups) => {
                 const content = group.sections.map((s, i) => (
                   <View key={s.index}>
                     {i > 0 && s.heading ? (
@@ -128,6 +128,8 @@ export function ArticleView({
                   <FoldingSection
                     key={group.key}
                     title={group.heading}
+                    // Each tab opens its first section; the rest start collapsed.
+                    initiallyOpen={g === groups.findIndex((x) => x.heading !== null)}
                     scale={Math.min(scale, 1.2)}
                   >
                     {content}
