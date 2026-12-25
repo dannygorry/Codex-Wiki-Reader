@@ -1,4 +1,5 @@
 import type { Item } from '@codex/shared';
+import type { OwnedRelics } from '../data/ownedStore';
 
 /**
  * The highest rank that earns mastery points. Kuva, Tenet and Coda weapons, the Paracesis and
@@ -152,4 +153,18 @@ export function rankRelics(plans: PrimePlan[], parts: RelicPart[]): RelicPick[] 
       items: [...helps.values()].sort((a, b) => a.name.localeCompare(b.name)),
     }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
+
+/**
+ * Splits ranked picks into the relics the player owns (a count above 0) and the rest, each
+ * group in the order given. Owning a relic does not change its score.
+ */
+export function splitByOwned(
+  picks: RelicPick[],
+  owned: OwnedRelics,
+): { fromOwned: RelicPick[]; farmNext: RelicPick[] } {
+  const fromOwned: RelicPick[] = [];
+  const farmNext: RelicPick[] = [];
+  for (const pick of picks) ((owned[pick.relicId] ?? 0) > 0 ? fromOwned : farmNext).push(pick);
+  return { fromOwned, farmNext };
 }

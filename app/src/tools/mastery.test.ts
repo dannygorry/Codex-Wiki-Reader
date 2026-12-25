@@ -4,8 +4,10 @@ import {
   progress,
   rankPrimes,
   rankRelics,
+  splitByOwned,
   type PartChance,
   type RelicPart,
+  type RelicPick,
 } from './mastery';
 
 const item = (id: string, categoryId: string, name: string, maxRank: number | null = 30): Item => ({
@@ -180,5 +182,35 @@ describe('rankRelics', () => {
       ['Lith A1', false],
       ['Lith B1', true],
     ]);
+  });
+});
+
+describe('splitByOwned', () => {
+  const pick = (relicId: string, score: number): RelicPick => ({
+    relicId,
+    name: relicId,
+    vaulted: false,
+    varzia: false,
+    score,
+    items: [],
+  });
+  const picks = [pick('A', 30), pick('B', 20), pick('C', 10)];
+
+  it('puts owned relics first, each group in the given order', () => {
+    expect(splitByOwned(picks, { B: 2 })).toEqual({
+      fromOwned: [picks[1]],
+      farmNext: [picks[0], picks[2]],
+    });
+  });
+
+  it('keeps every pick in Farm next when nothing is owned', () => {
+    expect(splitByOwned(picks, {})).toEqual({ fromOwned: [], farmNext: picks });
+  });
+
+  it('ignores owned relics with no pick and counts of 0', () => {
+    expect(splitByOwned(picks, { Z: 4, C: 0, A: 1 })).toEqual({
+      fromOwned: [picks[0]],
+      farmNext: [picks[1], picks[2]],
+    });
   });
 });

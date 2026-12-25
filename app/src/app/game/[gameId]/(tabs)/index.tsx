@@ -42,6 +42,7 @@ export default function Home() {
 
   const state = live.state;
   const best = yours.picks[0];
+  const bestOwned = best ? (yours.owned[best.relicId] ?? 0) : 0;
   const bestEra = best ? splitRelicName(best.name).era : null;
   const bestFissures = state && bestEra ? fissuresForEra(state.fissures, bestEra, now) : [];
   const stats = yours.mastery ? progress(yours.mastery.items, yours.mastery.mastered) : null;
@@ -99,6 +100,9 @@ export default function Home() {
               <Text style={styles.bestMeta}>
                 {Math.round(best.score).toLocaleString()} mastery points per opening
               </Text>
+              {bestOwned > 0 ? (
+                <Text style={[styles.bestMeta, styles.accent]}>You have {bestOwned}</Text>
+              ) : null}
               {state ? (
                 <Text style={[styles.bestMeta, bestFissures.length > 0 && styles.accent]}>
                   {bestFissures.length === 0

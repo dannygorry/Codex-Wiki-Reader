@@ -9,7 +9,8 @@ import { rankPrimes, rankRelics, type RelicPick } from './mastery';
 
 /**
  * The relics ranked for mastery (see `rankRelics`), from the items not yet mastered. Relics not
- * vaulted count, all relics with `includeVaulted`, and those Varzia sells (`varzia`: game IDs).
+ * vaulted count, all relics with `includeVaulted`, those Varzia sells (`varzia`: game IDs) and
+ * those the player owns (`owned`: relic ids).
  */
 export function useRelicPicks(
   db: Db | null,
@@ -17,13 +18,14 @@ export function useRelicPicks(
   mastered: ReadonlySet<string>,
   includeVaulted: boolean,
   varzia: readonly string[],
+  owned: readonly string[],
 ): QueryState<RelicPick[]> {
   // Stays loading while `db` is null.
   const data = useQuery(
-    db ? `mastery-relics:${includeVaulted}:${varzia.join(',')}` : null,
+    db ? `mastery-relics:${includeVaulted}:${varzia.join(',')}:${owned.join(',')}` : null,
     async () => ({
-      chances: await getPrimePartChances(db!, { includeVaulted, varzia }),
-      parts: await getPrimeRelicParts(db!, { includeVaulted, varzia }),
+      chances: await getPrimePartChances(db!, { includeVaulted, varzia, owned }),
+      parts: await getPrimeRelicParts(db!, { includeVaulted, varzia, owned }),
     }),
   );
   return useMemo(

@@ -12,10 +12,11 @@ import {
   getRelicHitsForItems,
   searchFarmable,
   getRelicNamesByUniqueNames,
+  searchRelics,
 } from './toolsRepo';
 
-const LIVE = { includeVaulted: false, varzia: [] };
-const ALL = { includeVaulted: true, varzia: [] };
+const LIVE = { includeVaulted: false, varzia: [], owned: [] };
+const ALL = { includeVaulted: true, varzia: [], owned: [] };
 describe('findItemsByName', () => {
   const db = openSampleDb();
   afterAll(() => db.close());
@@ -382,7 +383,7 @@ describe('mastery queries', () => {
   });
 
   it('counts the vaulted relics Varzia sells, and marks them', async () => {
-    const access = { includeVaulted: false, varzia: ['/axi-a1'] };
+    const access = { includeVaulted: false, varzia: ['/axi-a1'], owned: [] };
     expect(await getPrimePartChances(db, access)).toContainEqual({
       parentItemId: '/b',
       partName: 'Beta Prime Barrel',
@@ -391,6 +392,28 @@ describe('mastery queries', () => {
     const parts = await getPrimeRelicParts(db, access);
     expect(parts).toHaveLength(3);
     expect(parts.filter((p) => p.varzia).map((p) => p.relicId)).toEqual(['Axi A1', 'Axi A1']);
+  });
+
+  it('counts the vaulted relics the player owns', async () => {
+    const access = { includeVaulted: false, varzia: [], owned: ['Axi A1'] };
+    expect(await getPrimePartChances(db, access)).toContainEqual({
+      parentItemId: '/b',
+      partName: 'Beta Prime Stock',
+      chance: 2,
+    });
+    const parts = await getPrimeRelicParts(db, access);
+    expect(parts.filter((p) => p.relicId === 'Axi A1')).toHaveLength(2);
+    expect((await getPrimeRelicParts(db, LIVE)).some((p) => p.relicId === 'Axi A1')).toBe(false);
+  });
+
+  it('searches relics by name, prefix matches first', async () => {
+    expect(await searchRelics(db, 'axi')).toEqual([
+      { id: 'Axi A1', name: 'Axi A1', vaulted: true },
+    ]);
+    expect((await searchRelics(db, '1')).map((r) => r.id)).toEqual(['Axi A1']);
+    expect((await searchRelics(db, 'i')).map((r) => r.id)).toEqual(['Axi A1', 'Lith B2']);
+    expect(await searchRelics(db, '%')).toEqual([]);
+    expect(await searchRelics(db, '  ')).toEqual([]);
   });
 
   it('names relics by their game IDs', async () => {

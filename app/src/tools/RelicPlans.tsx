@@ -1,11 +1,16 @@
 import type { Item } from '@codex/shared';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { SectionHeader } from '../components/SectionHeader';
 import { LoadingView } from '../components/StateView';
 import { Thumb } from '../components/Thumb';
 import type { Db } from '../data/db';
 import { fonts, makeStyles, radius, space, useColors } from '../theme';
-import type { RelicPick } from './mastery';
+import { splitByOwned, type RelicPick } from './mastery';
+import { ownedIds } from '../data/ownedStore';
+import { MyRelics } from './MyRelics';
+import { OwnedStepper } from './OwnedStepper';
+import { useOwnedRelics } from './useOwnedRelics';
 import { useVarziaRelics } from '../live/useWorldState';
 import { EraEmblem, RelicBadge, RelicDropSources, RelicRewards } from './relicViews';
 import { useRelicPicks } from './useRelicPicks';
@@ -17,11 +22,13 @@ const FACES = 5;
 /** The relics that bring the most mastery per opening, given what is not mastered yet. */
 export function RelicPlans({
   db,
+  gameId,
   items,
   mastered,
   imagesEnabled,
 }: {
   db: Db;
+  gameId: string;
   items: Item[];
   mastered: ReadonlySet<string>;
   imagesEnabled: boolean;
@@ -31,19 +38,40 @@ export function RelicPlans({
   const [showVaulted, setShowVaulted] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const varzia = useVarziaRelics();
-  const data = useRelicPicks(db, items, mastered, showVaulted, varzia);
-  const picks = data.status === 'ready' ? data.data : [];
+  const { owned, set, failed } = useOwnedRelics(gameId);
+  const ids = useMemo(() => ownedIds(owned ?? {}), [owned]);
+  // Waits for the counts, so the picks are not ranked twice.
+  const data = useRelicPicks(owned ? db : null, items, mastered, showVaulted, varzia, ids);
+  const groups = useMemo(
+    () => splitByOwned(data.status === 'ready' ? data.data : [], owned ?? {}),
+    [data, owned],
+  );
   const images = useMemo(() => new Map(items.map((i) => [i.id, i.imageUrl])), [items]);
   const imageFor = useCallback(
     (id: string | null) => (imagesEnabled && id ? (images.get(id) ?? null) : null),
     [images, imagesEnabled],
   );
 
+  const card = (pick: RelicPick) => (
+    <PickCard
+      key={pick.relicId}
+      pick={pick}
+      db={db}
+      imagesEnabled={imagesEnabled}
+      imageFor={imageFor}
+      expanded={open === pick.relicId}
+      onToggle={() => setOpen(open === pick.relicId ? null : pick.relicId)}
+      count={owned?.[pick.relicId] ?? 0}
+      onCount={(n) => set(pick.relicId, n)}
+    />
+  );
+
   return (
     <View style={styles.wrap}>
       <Text style={styles.note}>
         Ranked by the mastery points one opening is likely to bring, from the Prime items you have
-        not mastered. Vaulted relics Varzia sells now count too. Tap a relic to see what it drops.
+        not mastered. Relics you own and vaulted relics Varzia sells now count too. Tap a relic to
+        see what it drops.
       </Text>
       <View style={styles.switchRow}>
         <Text style={styles.switchLabel}>Include vaulted relics</Text>
@@ -61,26 +89,34 @@ export function RelicPlans({
         <LoadingView />
       ) : data.status === 'error' ? (
         <Text style={styles.error}>Couldn't load relic data: {data.error.message}</Text>
-      ) : picks.length === 0 ? (
-        <Text style={styles.note}>
-          No relic drops a part you still need.
-          {showVaulted ? '' : ' Include vaulted relics to see older Prime items.'}
-        </Text>
       ) : (
-        picks
-          .slice(0, SHOWN)
-          .map((pick) => (
-            <PickCard
-              key={pick.relicId}
-              pick={pick}
-              db={db}
-              imagesEnabled={imagesEnabled}
-              imageFor={imageFor}
-              expanded={open === pick.relicId}
-              onToggle={() => setOpen(open === pick.relicId ? null : pick.relicId)}
-            />
-          ))
+        <>
+          {failed ? <Text style={styles.error}>Couldn't save. Try again.</Text> : null}
+          {groups.fromOwned.length > 0 ? (
+            <>
+              <SectionHeader title="Open from your relics" />
+              {groups.fromOwned.map(card)}
+            </>
+          ) : null}
+          <SectionHeader title="Farm next" />
+          {groups.fromOwned.length === 0 ? (
+            <Text style={styles.note}>
+              {ids.length === 0
+                ? 'Add relics you own to see them here first.'
+                : 'None of your relics drops a part you still need.'}
+            </Text>
+          ) : null}
+          {groups.farmNext.length === 0 ? (
+            <Text style={styles.note}>
+              No {groups.fromOwned.length ? 'other ' : ''}relic drops a part you still need.
+              {showVaulted ? '' : ' Include vaulted relics to see older Prime items.'}
+            </Text>
+          ) : (
+            groups.farmNext.slice(0, SHOWN).map(card)
+          )}
+        </>
       )}
+      {owned ? <MyRelics db={db} owned={owned} set={set} /> : null}
     </View>
   );
 }
@@ -92,6 +128,8 @@ function PickCard({
   imageFor,
   expanded,
   onToggle,
+  count,
+  onCount,
 }: {
   pick: RelicPick;
   db: Db;
@@ -99,6 +137,8 @@ function PickCard({
   imageFor: (id: string | null) => string | null;
   expanded: boolean;
   onToggle: () => void;
+  count: number;
+  onCount: (next: number) => void;
 }) {
   const styles = useStyles();
   const extra = pick.items.length - FACES;
@@ -150,6 +190,9 @@ function PickCard({
           ) : null}
         </View>
       </Pressable>
+      <View style={styles.owned}>
+        <OwnedStepper name={`${pick.name} Relic`} count={count} onChange={onCount} />
+      </View>
       {expanded ? (
         <>
           <RelicRewards db={db} relicId={pick.relicId} refinement="intact" imageFor={imageFor} />
@@ -180,6 +223,7 @@ const useStyles = makeStyles((colors) => ({
   },
   cardOpen: { borderColor: colors.accent },
   cardBody: { padding: space.md, gap: space.md },
+  owned: { paddingHorizontal: space.md, paddingBottom: space.md },
   pressed: { opacity: 0.7 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   titleBlock: { flex: 1, gap: 2 },

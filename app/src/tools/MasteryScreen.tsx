@@ -122,6 +122,7 @@ export function MasteryScreen({ gameId }: { gameId: string }) {
       {tab === 'relics' ? (
         <RelicPlans
           db={loaded.db}
+          gameId={gameId}
           items={items}
           mastered={mastered}
           imagesEnabled={loaded.game.imagesEnabled}

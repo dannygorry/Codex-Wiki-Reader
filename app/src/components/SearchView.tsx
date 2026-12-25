@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Keyboard, Text, View } from 'react-native';
 import { useBundles } from '../data/BundleProvider';
 import {
@@ -14,6 +14,7 @@ import { fonts, makeStyles, space } from '../theme';
 import { ChipMenu } from './Chips';
 import { ItemRow, RowSeparator } from './ItemRow';
 import { SearchInput } from './SearchField';
+import { useDebounced } from './useDebounced';
 import { Snippet } from './Snippet';
 import { PressableLink } from './PressableLink';
 import { LoadingView } from './StateView';
@@ -27,16 +28,6 @@ interface GameInfo {
 
 /** One result: an item, or a wiki page with no item (a resource, mission, enemy and so on). */
 type Row = GameInfo & ({ kind: 'item'; hit: SearchHit } | { kind: 'page'; page: PageHit });
-
-/** Waits until typing pauses before searching. */
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
 
 /**
  * Full-text search over one game (with category filters) or over every

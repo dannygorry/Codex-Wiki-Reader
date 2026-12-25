@@ -222,12 +222,14 @@ export async function getMasterableItems(db: Db): Promise<Item[]> {
 }
 
 /**
- * Which relics can be had: those not vaulted, all of them with `includeVaulted`, and the
- * vaulted ones Varzia sells now (`varzia`: their game IDs).
+ * Which relics can be had: those not vaulted, all of them with `includeVaulted`, the vaulted
+ * ones Varzia sells now (`varzia`: their game IDs) and the ones the player owns (`owned`).
  */
 export interface RelicAccess {
   includeVaulted: boolean;
   varzia: readonly string[];
+  /** Relic ids the player owns: these count even when vaulted. */
+  owned: readonly string[];
 }
 
 /** SQL for "Varzia sells relic r" and for "relic r can be had", with the parameters of each. */
@@ -235,11 +237,35 @@ function accessSql(access: RelicAccess) {
   const varzia = access.varzia.length
     ? `r.unique_name IN (${access.varzia.map(() => '?').join(', ')})`
     : '0';
+  const owned = access.owned.length ? `r.id IN (${access.owned.map(() => '?').join(', ')})` : '0';
   return {
     varzia,
-    available: `(r.vaulted = 0 OR ${access.includeVaulted ? 1 : 0} OR ${varzia})`,
-    params: [...access.varzia],
+    available: `(r.vaulted = 0 OR ${access.includeVaulted ? 1 : 0} OR ${varzia} OR ${owned})`,
+    /** For `available`. */
+    params: [...access.varzia, ...access.owned],
+    varziaParams: [...access.varzia],
   };
+}
+
+/**
+ * Relics whose name contains `text`, prefix matches first, then by name. `%` and `_` are
+ * plain characters.
+ */
+export async function searchRelics(
+  db: Db,
+  text: string,
+  limit = 20,
+): Promise<{ id: string; name: string; vaulted: boolean }[]> {
+  const needle = text.trim();
+  if (!needle) return [];
+  const like = escapeLike(needle);
+  const rows = await db.getAllAsync<{ id: string; name: string; vaulted: number }>(
+    `SELECT id, name, vaulted FROM relics WHERE name LIKE ? ESCAPE '\\'
+     ORDER BY CASE WHEN name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name COLLATE NOCASE
+     LIMIT ?`,
+    [`%${like}%`, `${like}%`, limit],
+  );
+  return rows.map((r) => ({ ...r, vaulted: r.vaulted === 1 }));
 }
 
 /** The names of the relics with these game IDs, in name order. */
@@ -288,7 +314,7 @@ export async function getPrimeRelicParts(db: Db, access: RelicAccess): Promise<R
             w.parent_item_id AS parentItemId, w.chance AS chance
      FROM relic_rewards w JOIN relics r ON r.id = w.relic_id
      WHERE w.refinement = 'intact' AND w.parent_item_id IS NOT NULL AND ${sql.available}`,
-    [...sql.params, ...sql.params],
+    [...sql.varziaParams, ...sql.params],
   );
   return rows.map((r) => ({ ...r, vaulted: r.vaulted === 1, varzia: r.varzia === 1 }));
 }
